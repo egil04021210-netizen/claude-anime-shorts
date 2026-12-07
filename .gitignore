@@ -1,0 +1,4 @@
+node_modules/
+proyecto/out/
+proyecto/audio/out/
+__pycache__/

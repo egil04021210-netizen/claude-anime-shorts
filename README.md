@@ -1,0 +1,60 @@
+# Claude Anime Shorts — cuentos en anime retro
+
+Una skill para Claude que hace **cortos verticales de cuentos (55-75 s) con estética de anime retro pintado a mano** (TV y cine de los 80-90):
+- fondos de gouache y cúmulos con sombras lila;
+- personajes cel con línea marrón fina y una sombra dura;
+- cámara multiplano;
+- grano de película;
+- narración en español;
+- música original de vals pastoral y efectos de sonido sintetizados.
+
+Todo se dibuja en tu propio PC con Canvas2D dentro de [Remotion]. No usa generadores de video con IA ni APIs de pago: la única opción con internet es la voz gratis de Edge TTS.
+
+Ejemplo incluido: **El frasco del viento** (69 s, 11 planos), en `proyecto/`.
+
+## Qué hay dentro
+| Ruta | Qué es |
+|---|---|
+| `SKILL.md` | La skill: el pipeline completo, las reglas, los valores del look y las trampas ya resueltas |
+| `proyecto/src/videos/cuento/` | El código del cuento de ejemplo: escenas, pintores de fondos, personajes cel, cámara, efectos, post |
+| `proyecto/audio/` | Partitura original (vals), efectos sintetizados, mezcla a -14 LUFS |
+| `proyecto/tools/` | Voz TTS con tiempos por palabra, tiempos con Whisper para voz propia, `timing.py`, mux |
+| `proyecto/scripts/` | Fotogramas fijos, hojas comparativas, QA fotograma a fotograma |
+| `proyecto/stories/cuento/` | Guion, `words.json` y (cuando la generes) la voz |
+| `references/STYLE_BIBLE.md` | La fórmula de guion y de imagen del anime retro, con números |
+| `references/reports/` | Color, fondos, personajes, movimiento, post y sonido: valores y recetas |
+| `references/frames/` | Fotogramas del ejemplo (nuestros) para comparar tus planos |
+
+## Instalación
+1. Copia la carpeta del repositorio (o solo `SKILL.md` y `references/`) a `~/.claude/skills/anime-retro-short/`. En Windows es `C:\Users\<tú>\.claude\skills\anime-retro-short\`.
+2. Necesitas Node 18+ ([nodejs.org](https://nodejs.org)), Python 3.10+ con `pip install numpy scipy pillow` y [ffmpeg] en el PATH.
+3. Instala el proyecto:
+   ```
+   cd proyecto
+   npm install
+   ```
+4. En Claude Code, dentro de `proyecto/`, di: *"Usa la skill de anime retro y haz un cuento sobre …"*.
+
+## Uso manual (sin Claude)
+```
+cd proyecto
+npm run estudio                                    # vista previa interactiva en el navegador
+python tools/voice_tts.py stories/cuento           # voz gratis + tiempos por palabra (pip install edge-tts)
+python tools/timing.py stories/cuento src/videos/cuento
+python audio/mix.py                                # música + efectos + voz -> audio/out/mix.wav
+npm run render2k                                   # imagen 1440x2560 -> out/cuento/video_noaudio.mp4
+python tools/mux.py out/cuento/video_noaudio.mp4 audio/out/mix.wav out/cuento/cuento_final.mp4
+```
+Sin voz, `python tools/timing.py stories/cuento src/videos/cuento --estimate` estima los tiempos para que puedas armar la imagen primero.
+
+## Notas
+- La estética de anime retro es un género y se puede usar libremente. Lo que no se usa es la obra concreta de nadie: personajes, escenas, nombres o música de estudios o películas. Historia, diseños y música siempre propios (ver `SKILL.md`).
+- El render en 2K de 69 s tarda unos 20-25 min en un PC normal. Las vistas previas con `stills.mjs` tardan segundos.
+- Si un render se queda sin espacio, define `REMOTION_TMP` en un disco con espacio.
+
+## Créditos y licencia
+- Estructura del pipeline, el kit DSP de audio (`dsp.py`, `instruments.py`) y los scripts de QA y comparación vienen de [mromidev/claude-animated-shorts](https://github.com/mromidev/claude-animated-shorts) (MIT). El motor de anime 2D, el estilo, el cuento, los personajes y la música son nuevos.
+- Código y documentación bajo licencia MIT (ver `LICENSE`).
+
+[Remotion]: https://www.remotion.dev/
+[ffmpeg]: https://ffmpeg.org/

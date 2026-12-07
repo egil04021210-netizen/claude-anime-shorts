@@ -1,0 +1,8 @@
+node_modules/
+out/
+audio/out/
+audio/_cache/
+__pycache__/
+*.pyc
+stories/*/voice.mp3
+.DS_Store

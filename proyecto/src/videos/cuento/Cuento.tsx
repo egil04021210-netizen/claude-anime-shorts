@@ -1,0 +1,32 @@
+import React, { useLayoutEffect, useRef } from "react";
+import { AbsoluteFill, useCurrentFrame, useVideoConfig, delayRender, continueRender } from "remotion";
+import { renderFrame } from "./render";
+import { TOTAL, FPS } from "./story";
+import { Subtitles } from "./Subtitles";
+
+export const CUENTO_FRAMES = TOTAL;
+export const CUENTO_FPS = FPS;
+
+/** props: subs = burn subtitles (off by default) */
+export const Cuento: React.FC<{ subs?: boolean }> = ({ subs = false }) => {
+  const frame = useCurrentFrame();
+  const { width, height } = useVideoConfig();
+  const ref = useRef<HTMLCanvasElement>(null);
+  useLayoutEffect(() => {
+    if (!ref.current) return;
+    // wait two paints after drawing before Remotion screenshots the page: with several render tabs on a busy CPU
+    // the compositor can otherwise capture half-rastered canvas tiles (repeated blocks of the image)
+    const h = delayRender(`frame ${frame}`);
+    ref.current.getContext("2d", { willReadFrequently: true }); // CPU-backed (see brush.ts)
+    renderFrame(ref.current, frame);
+    let r2 = 0;
+    const r1 = requestAnimationFrame(() => { r2 = requestAnimationFrame(() => continueRender(h)); });
+    return () => { cancelAnimationFrame(r1); cancelAnimationFrame(r2); continueRender(h); };
+  }, [frame, width, height]);
+  return (
+    <AbsoluteFill style={{ backgroundColor: "#000" }}>
+      <canvas ref={ref} width={width} height={height} style={{ width: "100%", height: "100%" }} />
+      {subs ? <Subtitles /> : null}
+    </AbsoluteFill>
+  );
+};
