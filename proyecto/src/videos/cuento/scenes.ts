@@ -3,7 +3,8 @@
 // Coordinates: each layer paints in WORLD units of its own plane (design px; the frame is 1080 x 1920 centred on 0,0
 // when the camera is at x=0, y=0, z=1). `rect` = the area the layer covers [x, y, w, h]; make it big enough for every
 // camera move that uses the scene (camera x*p, y*p, and zoom-out).
-import { Look, LightName, LOOKS } from "./look";
+import { Look, LightName } from "./look";
+import { getLook, getStyle, stylizeLayer } from "./style";
 import { canvas, blurCanvas } from "./brush";
 import * as P from "./paint";
 import * as FX from "./fx";
@@ -219,26 +220,26 @@ const ventana: Scene = {
 export const SCENES: Record<string, Scene> = { colina, pueblo, camino, cima, ventana };
 
 // ---------------------------------------------------------------------------------------------- cache
+// key = scene | layer | style | light | resolution | blur | boil variant. Painted once, stylized once, blurred once.
 const CACHE = new Map<string, HTMLCanvasElement>();
 const ORDER: string[] = [];
-export function layerCanvas(scene: string, it: Extract<Item, { kind: "layer" }>, light: LightName, k: number, blur: number) {
-  const key = `${scene}|${it.id}|${light}|${k.toFixed(3)}|${blur.toFixed(1)}`;
+function put(key: string, c: HTMLCanvasElement) { CACHE.set(key, c); ORDER.push(key); while (ORDER.length > 30) CACHE.delete(ORDER.shift()!); }
+export function layerCanvas(scene: string, it: Extract<Item, { kind: "layer" }>, light: LightName, k: number, blur: number, variant = 0) {
+  const base = `${scene}|${it.id}|${getStyle()}|${light}|${k.toFixed(3)}|${variant}`;
+  const key = `${base}|${blur.toFixed(1)}`;
   const hit = CACHE.get(key);
   if (hit) return hit;
-  let c: HTMLCanvasElement;
-  const sharpKey = `${scene}|${it.id}|${light}|${k.toFixed(3)}|0.0`;
-  if (blur > 0 && CACHE.has(sharpKey)) c = CACHE.get(sharpKey)!;
-  else {
+  let c = CACHE.get(`${base}|0.0`);
+  if (!c) {
     const [x, y, w, h] = it.rect;
     c = canvas(w * k, h * k);
     const ctx = c.getContext("2d")!;
     ctx.setTransform(k, 0, 0, k, -x * k, -y * k);
-    it.paint(ctx, LOOKS[light], light);
-    // paper grain
+    it.paint(ctx, getLook(light), light);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    if (blur <= 0) { CACHE.set(sharpKey, c); ORDER.push(sharpKey); }
+    c = stylizeLayer(c, scene, it.id, k, variant);
+    put(`${base}|0.0`, c);
   }
-  if (blur > 0) { c = blurCanvas(c, blur * k); CACHE.set(key, c); ORDER.push(key); }
-  while (ORDER.length > 28) CACHE.delete(ORDER.shift()!);
+  if (blur > 0) { c = blurCanvas(c, blur * k); put(key, c); }
   return c;
 }

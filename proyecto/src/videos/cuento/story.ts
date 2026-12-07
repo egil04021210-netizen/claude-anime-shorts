@@ -5,6 +5,10 @@
 import timing from "./timing.json";
 import { Key } from "./camera";
 import { LightName, LOOKS } from "./look";
+import { getLook, StyleName } from "./style";
+
+/** the look of this story: "anime" | "vangogh" | "picasso" (can be overridden at render time with --props) */
+export const STYLE: StyleName = "anime";
 import { Env } from "./scenes";
 import { drawLia, Pose, jar } from "./cel";
 import * as FX from "./fx";
@@ -57,7 +61,7 @@ function blinkAt(t: number, seed = 1) {
 
 /** place Lía: feet at world (x, y) on the slot plane, scale s (1000 units tall * s = world height) */
 function lia(ctx: CanvasRenderingContext2D, e: Env, x: number, y: number, s: number, zp: number, pose: Pose, flip = false, ld?: number, look?: LightName) {
-  if (look) e = { ...e, L: { ...LOOKS[look], line: e.L.line } };
+  if (look) e = { ...e, L: { ...getLook(look), line: e.L.line } };
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(flip ? -s : s, s);

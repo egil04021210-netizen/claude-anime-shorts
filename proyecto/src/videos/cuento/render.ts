@@ -1,7 +1,7 @@
 // Frame compositor: scene layers (cached) + dynamic items + cast + overlays -> work canvas -> crossfade -> film post.
 import { SHOTS, SHOT_RANGES, FPS, Shot } from "./story";
 import { SCENES, layerCanvas, Env } from "./scenes";
-import { LOOKS } from "./look";
+import { getLook, setStyle, boils, StyleName } from "./style";
 import { camAt, applyCam, kick } from "./camera";
 import { post } from "./post";
 import { canvas } from "./brush";
@@ -19,7 +19,7 @@ function drawShot(work: HTMLCanvasElement, si: number, f: number) {
   const ctx = work.getContext("2d")!;
   const k = work.height / 1920;
   const lf = f - SHOT_RANGES[si].a;
-  const L = LOOKS[S.light];
+  const L = getLook(S.light);
   const scene = SCENES[S.scene];
   const tA = Math.floor(f / 2) * 2 / FPS; // animation on twos
   const cam = camAt(S.keys, lf);
@@ -32,7 +32,7 @@ function drawShot(work: HTMLCanvasElement, si: number, f: number) {
     ctx.save();
     const zp = applyCam(ctx, cam, it.p, k, [sh[0] * Math.min(1, it.p), sh[1] * Math.min(1, it.p)]);
     if (it.kind === "layer") {
-      const c = layerCanvas(scene.id, it, S.light, k, S.blur?.[it.id] ?? 0);
+      const c = layerCanvas(scene.id, it, S.light, k, S.blur?.[it.id] ?? 0, boils(it.id) ? Math.floor(f / 4) % 3 : 0);
       const [x, y, w, h] = it.rect;
       ctx.drawImage(c, x, y, w, h);
     } else if (it.kind === "dyn") it.draw(ctx, env);
@@ -46,7 +46,8 @@ function drawShot(work: HTMLCanvasElement, si: number, f: number) {
   }
 }
 
-export function renderFrame(out: HTMLCanvasElement, f: number) {
+export function renderFrame(out: HTMLCanvasElement, f: number, style: StyleName = "anime") {
+  setStyle(style);
   const W = out.width, H = out.height;
   if (!WORK_A || WORK_A.width !== W || WORK_A.height !== H) { WORK_A = canvas(W, H); WORK_B = canvas(W, H); }
   const si = shotIndex(f);
@@ -67,5 +68,5 @@ export function renderFrame(out: HTMLCanvasElement, f: number) {
   const flash = S.flash !== undefined && lf >= S.flash && lf < S.flash + 8 ? 0.55 * (1 - (lf - S.flash) / 8) : 0;
   const n = SHOT_RANGES[si].b - SHOT_RANGES[si].a;
   const fade = S.fadeOut && lf > n - S.fadeOut ? clamp((lf - (n - S.fadeOut)) / S.fadeOut) : 0;
-  post(WORK_A, ctx, LOOKS[S.light], f, { flash, fade, ...(S.post ?? {}) });
+  post(WORK_A, ctx, getLook(S.light), f, { flash, fade, ...(S.post ?? {}) });
 }

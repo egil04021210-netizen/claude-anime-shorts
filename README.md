@@ -1,4 +1,4 @@
-# Claude Anime Shorts — cuentos en anime retro
+# Claude Anime Shorts — cuentos en anime retro, Van Gogh y Picasso
 
 Una skill para Claude que hace **cortos verticales de cuentos (55-75 s) con estética de anime retro pintado a mano** (TV y cine de los 80-90):
 - fondos de gouache y cúmulos con sombras lila;
@@ -10,7 +10,19 @@ Una skill para Claude que hace **cortos verticales de cuentos (55-75 s) con est�
 
 Todo se dibuja en tu propio PC con Canvas2D dentro de [Remotion]. No usa generadores de video con IA ni APIs de pago: la única opción con internet es la voz gratis de Edge TTS.
 
-Ejemplo incluido: **El frasco del viento** (69 s, 11 planos), en `proyecto/`.
+Tres estilos con el mismo motor (uno por cuento): **anime retro**, **Van Gogh** (pinceladas en remolino y cielos estrellados) y **Picasso** (facetas cubistas y caras de frente y de perfil).
+
+Ejemplo incluido: **El frasco del viento** (63 s, 11 planos), en `proyecto/`, con un video de ejemplo en cada estilo en `ejemplo/`.
+
+## Un solo comando
+```
+cd proyecto
+python tools/hacer_video.py cuento                    # estilo del cuento (anime)
+python tools/hacer_video.py cuento --estilo vangogh
+python tools/hacer_video.py cuento --estilo picasso --2k
+python tools/hacer_video.py cuento --estilo picasso --prueba   # solo 8 fotos para revisar el look
+```
+Hace la voz narrada, los tiempos, la música, los efectos, el render y el mp4 final (`proyecto/out/cuento/cuento_<estilo>.mp4`). Opciones: `--voz es-EC-LuisNeural`, `--velocidad -12%`, `--mi-voz` (tu grabación en `stories/cuento/voice.wav`), `--reusar-voz`, `--sin-voz`, `--subtitulos`, `--hilos 2`.
 
 ## Qué hay dentro
 | Ruta | Qué es |
@@ -22,27 +34,28 @@ Ejemplo incluido: **El frasco del viento** (69 s, 11 planos), en `proyecto/`.
 | `proyecto/scripts/` | Fotogramas fijos, hojas comparativas, QA fotograma a fotograma |
 | `proyecto/stories/cuento/` | Guion, `words.json` y (cuando la generes) la voz |
 | `references/STYLE_BIBLE.md` | La fórmula de guion y de imagen del anime retro, con números |
-| `references/reports/` | Color, fondos, personajes, movimiento, post y sonido: valores y recetas |
+| `references/reports/` | Color, fondos, personajes, movimiento, post, sonido y estilos: valores y recetas |
 | `references/frames/` | Fotogramas del ejemplo (nuestros) para comparar tus planos |
 
 ## Instalación
 1. Copia la carpeta del repositorio (o solo `SKILL.md` y `references/`) a `~/.claude/skills/anime-retro-short/`. En Windows es `C:\Users\<tú>\.claude\skills\anime-retro-short\`.
 2. Necesitas Node 18+ ([nodejs.org](https://nodejs.org)), Python 3.10+ con `pip install numpy scipy pillow` y [ffmpeg] en el PATH.
-3. Instala el proyecto:
+3. Instala el proyecto (en Windows usa `npm.cmd`):
    ```
    cd proyecto
-   npm install
+   npm.cmd install
+   python -m pip install numpy scipy pillow edge-tts
    ```
 4. En Claude Code, dentro de `proyecto/`, di: *"Usa la skill de anime retro y haz un cuento sobre …"*.
 
-## Uso manual (sin Claude)
+## Uso manual, paso a paso (lo mismo que hace el comando)
 ```
 cd proyecto
-npm run estudio                                    # vista previa interactiva en el navegador
+npm.cmd run estudio                                    # vista previa interactiva en el navegador
 python tools/voice_tts.py stories/cuento           # voz gratis + tiempos por palabra (pip install edge-tts)
 python tools/timing.py stories/cuento src/videos/cuento
 python audio/mix.py                                # música + efectos + voz -> audio/out/mix.wav
-npm run render2k                                   # imagen 1440x2560 -> out/cuento/video_noaudio.mp4
+npm.cmd run render2k                                   # imagen 1440x2560 -> out/cuento/video_noaudio.mp4
 python tools/mux.py out/cuento/video_noaudio.mp4 audio/out/mix.wav out/cuento/cuento_final.mp4
 ```
 Sin voz, `python tools/timing.py stories/cuento src/videos/cuento --estimate` estima los tiempos para que puedas armar la imagen primero.

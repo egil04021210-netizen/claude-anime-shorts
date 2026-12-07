@@ -1,6 +1,6 @@
 // usage: node scripts/stills.mjs <outPrefix> <frame,frame,...> [scale] [compositionId]
 // Bundles once, renders JPEG stills. ENTRY=src/sandboxes/<name>/index.tsx renders a sandbox copy instead.
-// CHROME=<path to chrome/chromium> uses your own browser (otherwise Remotion downloads its headless shell once).
+// STYLE=<anime|vangogh|picasso> previews a style. CHROME=<path to chrome/chromium> uses your own browser (otherwise Remotion downloads its headless shell once).
 // REMOTION_TMP=<folder on a big drive>: Remotion bundles copy public/ into the temp folder every time.
 import fs from "node:fs";
 import path from "node:path";
@@ -12,11 +12,13 @@ const browserExecutable = process.env.CHROME || null;
 const chromiumOptions = { gl: process.env.GL || "angle" };
 fs.mkdirSync(path.dirname(path.resolve(prefix)), { recursive: true });
 const serveUrl = await bundle({ entryPoint: path.resolve(process.env.ENTRY || "src/index.ts"), publicDir: path.resolve("public") });
-const composition = await selectComposition({ serveUrl, id, browserExecutable, chromiumOptions });
+// STYLE=vangogh|picasso|anime previews another style without touching story.ts
+const inputProps = process.env.STYLE ? { style: process.env.STYLE } : {};
+const composition = await selectComposition({ serveUrl, id, browserExecutable, chromiumOptions, inputProps });
 const onBrowserLog = (l) => { if (l.type === "error" || l.type === "warning") console.log(`[${l.type}]`, l.text.slice(0, 300)); };
 for (const f of frames.split(",").map(Number)) {
   const t0 = Date.now();
   await renderStill({ composition, serveUrl, frame: f, output: `${prefix}${f}.jpg`, imageFormat: "jpeg", jpegQuality: 88, scale: Number(scale),
-    browserExecutable, chromiumOptions, timeoutInMilliseconds: 180000, onBrowserLog });
+    browserExecutable, chromiumOptions, timeoutInMilliseconds: 180000, onBrowserLog, inputProps });
   console.log("still", f, ((Date.now() - t0) / 1000).toFixed(1) + "s");
 }

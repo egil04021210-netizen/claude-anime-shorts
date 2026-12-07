@@ -1,9 +1,24 @@
 ---
 name: anime-retro-short
-description: Crea cortos verticales de cuentos (~55-75 s, 1080x1920 o 2K) con estética de anime retro pintado a mano de los 80-90 (fondos de gouache, cúmulos con sombras lila, personajes cel con línea marrón fina y una sombra dura, cámara multiplano, grano de película, halación), narración en español con tiempos por palabra, música original de vals pastoral y efectos sintetizados. Todo se dibuja con Canvas2D dentro de Remotion en tu propio PC, sin generadores de video con IA. Usar cuando el usuario pida un video de un cuento "estilo anime retro", "como el del frasco del viento", "anime pintado a mano", un corto animado de una fábula, leyenda o cuento infantil, o diga "usa la skill de anime".
+description: Crea cortos verticales de cuentos (~55-75 s, 1080x1920 o 2K) en tres estilos — anime retro pintado a mano de los 80-90, pintura postimpresionista tipo Van Gogh (pinceladas en remolino, cielos estrellados) o cubismo tipo Picasso (facetas, caras de frente y de perfil) — (fondos de gouache, cúmulos con sombras lila, personajes cel con línea marrón fina y una sombra dura, cámara multiplano, grano de película, halación), narración en español con tiempos por palabra, música original de vals pastoral y efectos sintetizados. Todo se dibuja con Canvas2D dentro de Remotion en tu propio PC, sin generadores de video con IA. Usar cuando el usuario pida un video de un cuento "estilo anime retro", "como el del frasco del viento", "anime pintado a mano", un corto animado de una fábula, leyenda o cuento infantil, o diga "usa la skill de anime", "estilo Van Gogh", "estilo Picasso" o "cubista".
 ---
 
-# Corto de cuento en anime retro (Canvas2D + Remotion)
+# Corto de cuento en anime retro, Van Gogh o Picasso (Canvas2D + Remotion)
+
+## Comando único
+```
+python tools/hacer_video.py <nombre> [--estilo anime|vangogh|picasso] [--2k] [--prueba] [--reusar-voz] [--sin-voz] [--mi-voz] [--voz es-EC-LuisNeural] [--subtitulos]
+```
+El comando hace voz → tiempos → audio → render → mp4 final en `out/<nombre>/<nombre>_<estilo>.mp4`. En Windows también prepara el Chrome de Remotion y abre el video al terminar.
+- Para un cuento NUEVO, el trabajo de Claude es preparar `stories/<nombre>/SCRIPT.md` y `src/videos/<nombre>/` (copia de `cuento/` con su `story.ts`, sus escenas y su composición `<Nombre>` en `Root.tsx`). También adapta `audio/music.py` y `audio/sfx.py` a las palabras clave del nuevo guion (`T.W("palabra")`). Después el usuario solo ejecuta el comando.
+- `--prueba` renderiza solo 8 fotogramas para revisar el look en ~1 minuto. Úsalo siempre antes del render completo de un cuento nuevo o de un estilo nuevo.
+
+## Estilos
+Un estilo por cuento: la constante `STYLE` de `story.ts` o `--estilo`. Detalle completo en `references/reports/styles.md`.
+- **anime:** fondos de gouache retro y personajes cel.
+- **vangogh:** las mismas escenas repintadas con pinceladas empastadas que siguen los contornos, cielos con vórtices y espirales, estrellas con halos concéntricos, un cielo que "hierve" (3 variantes) y contornos ultramar. Lía va con pinceladas en el vestido.
+- **picasso:** facetas cubistas que siguen los objetos, paleta de ocres y azules (de noche, el período azul) y una cara cubista: un ojo de frente, otro de perfil y la nariz de perfil.
+- **Regla:** son estilos de época. No se copia ningún cuadro (nada de reproducir *La noche estrellada* ni obras de Picasso). En lo que se publica se describe como "inspirado en el postimpresionismo" o "en el cubismo".
 
 Ejemplo probado: **El frasco del viento**, un cuento original de 69 s (11 planos). Lía, una niña de un pueblo donde hace cien años no sopla el viento, sube una colina con un frasco vacío.
 - Proyecto completo y listo para usar: `proyecto/` (composiciones `Cuento` en 1080x1920 y `Cuento2K` en 1440x2560, a 30 fps).
@@ -24,7 +39,7 @@ Ejemplo probado: **El frasco del viento**, un cuento original de 69 s (11 planos
 - Exportación final en 2K vertical: composición `Cuento2K` (1440x2560).
 - Guardar después de cada paso. "Hazlo" basta una vez aprobado el guion.
 
-## Pipeline
+## Pipeline (lo que hace el comando, paso a paso)
 1. **Cuento.** Elige un cuento con UNA imagen mágica central que se pueda mostrar (un frasco que atrapa el viento, una linterna que guarda una estrella…). Pocos lugares (3-5 escenas) y un solo protagonista, o dos como mucho.
 2. **Guion** (~2,7-3 palabras/s, 160-200 palabras, 55-75 s) en `stories/<nombre>/SCRIPT.md`, **una línea = una frase = un plano**. Fórmula probada:
    - **Gancho:** el mundo raro en una frase ("En el pueblo de Valle Quieto, hacía cien años que no soplaba el viento.").
@@ -100,6 +115,12 @@ Ejemplo probado: **El frasco del viento**, un cuento original de 69 s (11 planos
 - Las mangas abullonadas perfectamente redondas parecen pelotas: van como elipses rotadas con el brazo.
 - Personaje iluminado por una habitación cálida de noche: pasa `look: "tarde"` a `lia()`.
 
+## Gotchas de Windows (aprendidos en la primera instalación real)
+- PowerShell bloquea `npm.ps1` y `npx.ps1`: usa `npm.cmd` y `npx.cmd`, o `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`. `hacer_video.py` ya usa `.cmd`.
+- ffmpeg instalado pero "no reconocido": `winget install --id Gyan.FFmpeg -e` y luego abre una terminal nueva.
+- Con Node 24+ la descarga del Chrome de Remotion termina pero la descompresión se cuelga. Solución: `Expand-Archive` del zip en `node_modules\.remotion\chrome-headless-shell\win64` (`hacer_video.py` lo detecta y lo descomprime solo).
+- Python 3.14 funciona con numpy, scipy y edge-tts. Las advertencias "not on PATH" de pip no importan.
+
 ## Gotchas técnicos
 - Fija TypeScript 5.x en el proyecto (`npm i -D typescript@5`): el bundler de Remotion 4.0.290 falla con TS 7.
 - Cada bundle de Remotion copia `public/` a la carpeta temporal. Define `REMOTION_TMP` en un disco con espacio y bórralo al terminar el proyecto.
@@ -107,4 +128,5 @@ Ejemplo probado: **El frasco del viento**, un cuento original de 69 s (11 planos
 - Remotion escribe una pista de audio muda: mezcla con `tools/mux.py` (`-map 0:v:0 -map 1:a:0`).
 - Si ves fotogramas con bloques repetidos de la imagen, el compositor de Chrome capturó tiles a medio rasterizar (pasa con CPU lenta o Chrome por software). `Cuento.tsx` ya espera dos `requestAnimationFrame` antes de cada captura. Si aun así aparecen, renderiza con `--concurrency 1`. El QA (`short_qa.py`, sección POPS) los detecta.
 - Los canvas se crean con `willReadFrequently: true` (en CPU): los canvas de GPU se pueden perder bajo presión de memoria con muchas capas cacheadas.
+- Con muchos hilos (`--concurrency 8`) cada pestaña pinta sus escenas a la vez al empezar y Remotion corta a los 33 s ("TimeoutError: waiting for the page to render"). Los scripts usan `--concurrency 3 --timeout 180000` (`--hilos` en `hacer_video.py`).
 - Un render HD de 69 s tarda unos 13 min con 2 núcleos. En 2K, ~1,8 veces más.

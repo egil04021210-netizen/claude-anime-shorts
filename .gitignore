@@ -2,3 +2,5 @@ node_modules/
 proyecto/out/
 proyecto/audio/out/
 __pycache__/
+ejemplo/*.mp4
+proyecto/stories/*/voice.wav

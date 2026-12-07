@@ -5,6 +5,7 @@
 import { Look } from "./look";
 import { rng, noise1, alpha } from "./rand";
 import { canvas } from "./brush";
+import { stylePost, texture } from "./style";
 
 let SMALL: HTMLCanvasElement | null = null;
 const GRAIN: HTMLCanvasElement[] = [];
@@ -30,7 +31,8 @@ export function post(src: HTMLCanvasElement, dst: CanvasRenderingContext2D, L: L
   const W = src.width, H = src.height, k = H / 1920;
   const g = L.grade;
   // gate weave: tiny, slow, film-like (not a shake)
-  const wv = (o.weave ?? 1) * 0.7 * k;
+  const SP = stylePost();
+  const wv = (o.weave ?? SP.weave) * 0.7 * k;
   const dx = noise1(f * 0.21, 61) * wv, dy = noise1(f * 0.17, 67) * wv * 1.4;
   dst.save();
   dst.setTransform(1, 0, 0, 1, 0, 0);
@@ -63,7 +65,14 @@ export function post(src: HTMLCanvasElement, dst: CanvasRenderingContext2D, L: L
   rg.addColorStop(0, "rgba(255,255,255,1)"); rg.addColorStop(1, `rgba(${(255 * (1 - v)) | 0},${(255 * (1 - v * 0.95)) | 0},${(255 * (1 - v * 0.8)) | 0},1)`);
   dst.fillStyle = rg; dst.fillRect(0, 0, W, H);
   // grain
-  const gr = o.grain ?? 0.07;
+  // canvas / paper texture (van gogh: linen weave, picasso: paper)
+  if (SP.texture) {
+    dst.globalCompositeOperation = "overlay"; dst.globalAlpha = SP.textureA;
+    const pt = dst.createPattern(texture(SP.texture), "repeat")!;
+    pt.setTransform(new DOMMatrix().scale(Math.max(1, k * 1.5)));
+    dst.fillStyle = pt; dst.fillRect(0, 0, W, H); dst.globalAlpha = 1;
+  }
+  const gr = o.grain ?? SP.grain;
   if (gr > 0) {
     const tiles = grainTiles(), t = tiles[f % tiles.length];
     dst.globalCompositeOperation = "overlay"; dst.globalAlpha = gr;

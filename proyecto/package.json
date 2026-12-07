@@ -5,9 +5,10 @@
   "scripts": {
     "estudio": "remotion studio src/index.ts",
     "stills": "node scripts/stills.mjs out/cuento/x_ 60,300,600,900,1200,1500,1800,2000 0.5",
-    "render": "remotion render src/index.ts Cuento out/cuento/video_noaudio.mp4 --codec h264 --crf 18",
-    "render2k": "remotion render src/index.ts Cuento2K out/cuento/video_noaudio.mp4 --codec h264 --crf 16",
-    "typecheck": "tsc --noEmit -p ."
+    "render": "remotion render src/index.ts Cuento out/cuento/video_noaudio.mp4 --codec h264 --crf 18 --concurrency 3 --timeout 180000",
+    "render2k": "remotion render src/index.ts Cuento2K out/cuento/video_noaudio.mp4 --codec h264 --crf 16 --concurrency 3 --timeout 180000",
+    "typecheck": "tsc --noEmit -p .",
+    "video": "python tools/hacer_video.py"
   },
   "license": "MIT",
   "dependencies": {
