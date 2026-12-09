@@ -22,7 +22,7 @@ python tools/hacer_video.py cuento --estilo vangogh
 python tools/hacer_video.py cuento --estilo picasso --2k
 python tools/hacer_video.py cuento --estilo picasso --prueba   # solo 8 fotos para revisar el look
 ```
-Hace la voz narrada, los tiempos, la música, los efectos, el render y el mp4 final (`proyecto/out/cuento/cuento_<estilo>.mp4`). Opciones: `--voz es-EC-LuisNeural`, `--velocidad -12%`, `--mi-voz` (tu grabación en `stories/cuento/voice.wav`), `--reusar-voz`, `--sin-voz`, `--subtitulos`, `--hilos 2`.
+Hace la voz narrada, los tiempos, la música, los efectos, el render y el mp4 final (`proyecto/out/cuento/cuento_<estilo>.mp4`). Opciones: `--subtitulos` (palabra por palabra, con un diseño para cada estilo), `--voz es-EC-LuisNeural`, `--velocidad -12%`, `--mi-voz` (tu grabación en `stories/cuento/voice.wav`), `--reusar-voz`, `--sin-voz`, `--subtitulos`, `--hilos 2`.
 
 ## Qué hay dentro
 | Ruta | Qué es |
@@ -64,6 +64,14 @@ Sin voz, `python tools/timing.py stories/cuento src/videos/cuento --estimate` es
 - La estética de anime retro es un género y se puede usar libremente. Lo que no se usa es la obra concreta de nadie: personajes, escenas, nombres o música de estudios o películas. Historia, diseños y música siempre propios (ver `SKILL.md`).
 - El render en 2K de 69 s tarda unos 20-25 min en un PC normal. Las vistas previas con `stills.mjs` tardan segundos.
 - Si un render se queda sin espacio, define `REMOTION_TMP` en un disco con espacio.
+
+## Ideas tomadas de otros proyectos
+- **Pintura por capas con pinceles de varios tamaños y trazos curvos** (estilo Van Gogh): Aaron Hertzmann, *Painterly Rendering with Curved Brush Strokes of Multiple Sizes*, SIGGRAPH 1998.
+- **Subtítulos por páginas con la palabra activa resaltada:** la idea de `createTikTokStyleCaptions()` de `@remotion/captions` y de las plantillas de Remotion, hecha aquí sin dependencias a partir de `timing.json`.
+- **Revisados y descartados por ahora** (no encajan con un proyecto local, gratis y en español):
+  - *gyoridavid/short-video-maker*: Kokoro TTS + Whisper + Pexels + Remotion. Kokoro tiene voces en español, pero su paquete ONNX aún no soporta Python 3.14.
+  - *ShortGPT*, *MoneyPrinterTurbo*, *auto-shorts*: generan con video de archivo y APIs.
+  - *Rhubarb Lip Sync*: anima la boca a partir del audio. Útil cuando los personajes tengan diálogos propios.
 
 ## Créditos y licencia
 - Estructura del pipeline, el kit DSP de audio (`dsp.py`, `instruments.py`) y los scripts de QA y comparación vienen de [mromidev/claude-animated-shorts](https://github.com/mromidev/claude-animated-shorts) (MIT). El motor de anime 2D, el estilo, el cuento, los personajes y la música son nuevos.

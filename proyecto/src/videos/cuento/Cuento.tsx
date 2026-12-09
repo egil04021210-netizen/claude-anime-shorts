@@ -27,7 +27,7 @@ export const Cuento: React.FC<{ subs?: boolean; style?: StyleName }> = ({ subs =
   return (
     <AbsoluteFill style={{ backgroundColor: "#000" }}>
       <canvas ref={ref} width={width} height={height} style={{ width: "100%", height: "100%" }} />
-      {subs ? <Subtitles /> : null}
+      {subs ? <Subtitles style={style} /> : null}
     </AbsoluteFill>
   );
 };

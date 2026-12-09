@@ -12,8 +12,8 @@ const browserExecutable = process.env.CHROME || null;
 const chromiumOptions = { gl: process.env.GL || "angle" };
 fs.mkdirSync(path.dirname(path.resolve(prefix)), { recursive: true });
 const serveUrl = await bundle({ entryPoint: path.resolve(process.env.ENTRY || "src/index.ts"), publicDir: path.resolve("public") });
-// STYLE=vangogh|picasso|anime previews another style without touching story.ts
-const inputProps = process.env.STYLE ? { style: process.env.STYLE } : {};
+// STYLE=vangogh|picasso|anime previews another style without touching story.ts; SUBS=1 shows the captions
+const inputProps = { ...(process.env.STYLE ? { style: process.env.STYLE } : {}), ...(process.env.SUBS ? { subs: true } : {}) };
 const composition = await selectComposition({ serveUrl, id, browserExecutable, chromiumOptions, inputProps });
 const onBrowserLog = (l) => { if (l.type === "error" || l.type === "warning") console.log(`[${l.type}]`, l.text.slice(0, 300)); };
 for (const f of frames.split(",").map(Number)) {

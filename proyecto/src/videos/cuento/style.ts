@@ -237,30 +237,94 @@ function vangogh(src: HTMLCanvasElement, seed: number, k: number, sky: boolean, 
     }
     return a;
   };
-  const sp = (sky ? 8 : 7) * k;
+  // ---- layered painting after Hertzmann, "Painterly Rendering with Curved Brush Strokes of Multiple Sizes"
+  // (SIGGRAPH 98): paint with a big brush first, then with smaller brushes ONLY where the canvas still differs
+  // from a reference blurred to that brush size. Strokes are long curved splines that follow the contours
+  // (normal to the colour gradient) and end where the reference colour departs from the stroke colour.
+  // Result: broad, bold strokes in flat areas (sky, fields) and fine strokes only on edges and details.
   o.lineCap = "round"; o.lineJoin = "round";
+  const radii = (sky ? [15, 8, 4.5] : [12, 6.5, 3.5]).map((v) => v * k);
+  const T = 22; // approximation threshold: mean |RGB| difference (0..255) a grid cell may keep before it is repainted
+  const dist = (a: number[], c: number[]) => (Math.abs(a[0] - c[0]) + Math.abs(a[1] - c[1]) + Math.abs(a[2] - c[2])) / 3;
+  for (let li = 0; li < radii.length; li++) {
+    const R = radii[li];
+    const refC = canvas(p.W, p.H), rx = refC.getContext("2d")!;
+    rx.filter = `blur(${(R * 0.6).toFixed(1)}px)`; rx.drawImage(src, 0, 0); rx.filter = "none";
+    const ref = pixels(refC), cur = pixels(out);
+    const g = Math.max(2, Math.round(R));
+    const starts: [number, number][] = [];
+    for (let y = 0; y < p.H; y += g) for (let x = 0; x < p.W; x += g) {
+      if (li === 0) { // first layer covers everything (on a jittered grid)
+        const x1 = x + r() * g, y1 = y + r() * g;
+        if (at(ref, x1, y1)[3] >= 128) starts.push([x1, y1]);
+        continue;
+      }
+      let err = 0, n = 0, mx = -1, bx = x, by = y;
+      for (let yy = y; yy < Math.min(p.H, y + g); yy += 2) for (let xx = x; xx < Math.min(p.W, x + g); xx += 2) {
+        const i = (yy * p.W + xx) * 4;
+        if (ref.d[i + 3] < 128) continue;
+        const e = (Math.abs(ref.d[i] - cur.d[i]) + Math.abs(ref.d[i + 1] - cur.d[i + 1]) + Math.abs(ref.d[i + 2] - cur.d[i + 2])) / 3;
+        err += e; n++;
+        if (e > mx) { mx = e; bx = xx; by = yy; }
+      }
+      if (n && err / n > T) starts.push([bx, by]); // start the stroke where the error is largest
+    }
+    for (let i = starts.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = starts[i]; starts[i] = starts[j]; starts[j] = t; }
+    const maxLen = sky ? 14 : 9, minLen = 2;
+    for (const [x0, y0] of starts) {
+      const c = at(ref, x0, y0);
+      const jit = 1 + (r() - 0.5) * 0.14;
+      let col = [c[0] * jit, c[1] * jit, c[2] * jit];
+      if (sky && li < 2 && r() < 0.1) col = [lerp(col[0], 255, 0.35), lerp(col[1], 250, 0.35), lerp(col[2], 220, 0.2)]; // pale streaks
+      const pts: [number, number][] = [[x0, y0]];
+      let x = x0, y = y0, dx = 0, dy = 0;
+      for (let s = 1; s <= maxLen; s++) {
+        if (s > minLen) {
+          const rc = at(ref, x, y);
+          if (rc[3] < 128 || dist(rc, col) > dist(at(cur, x, y), col) + 6) break; // colour changed: end the stroke
+        }
+        const a = ang(x, y);
+        let nx = Math.cos(a), ny = Math.sin(a);
+        if (dx * nx + dy * ny < 0) { nx = -nx; ny = -ny; }             // keep the stroke's heading
+        if (s > 1) { nx = 0.65 * nx + 0.35 * dx; ny = 0.65 * ny + 0.35 * dy; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l; } // curvature filter
+        x += nx * R; y += ny * R; dx = nx; dy = ny;
+        pts.push([x, y]);
+      }
+      if (pts.length < 2) { const a = ang(x0, y0); pts.push([x0 + Math.cos(a) * R, y0 + Math.sin(a) * R]); }
+      o.strokeStyle = `rgb(${clamp(col[0], 0, 255) | 0},${clamp(col[1], 0, 255) | 0},${clamp(col[2], 0, 255) | 0})`;
+      o.lineWidth = R * (1.5 + r() * 0.4);
+      o.beginPath(); o.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length - 1; i++) o.quadraticCurveTo(pts[i][0], pts[i][1], (pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2);
+      o.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
+      o.stroke();
+      if (r() < 0.25) { // impasto ridge highlight
+        o.strokeStyle = `rgba(255,252,236,${(0.16 + r() * 0.14).toFixed(2)})`; o.lineWidth = R * 0.45;
+        o.stroke();
+      }
+    }
+  }
+  // ---- final pass: Van Gogh's signature short, separate dashes on top of the layered paint, following the
+  // same flow (contours + vortices), with a wider brightness jitter so neighbouring dashes vibrate
+  const sp = (sky ? 9.5 : 9) * k;
   for (let y = 0; y < p.H; y += sp) for (let x0 = 0; x0 < p.W; x0 += sp) {
+    if (r() < 0.3) continue;
     const x = x0 + (r() - 0.5) * sp, yy = y + (r() - 0.5) * sp;
     const c = at(p, x, yy);
     if (c[3] < 128) continue;
     const [gx, gy] = F.g(x, yy);
     const edge = clamp(Math.hypot(gx, gy) * 18);
-    const len = (sky ? 34 : 22) * k * (1 - 0.55 * edge) * (0.75 + r() * 0.5);
-    const w = (sky ? 9 : 7.5) * k * (1 - 0.45 * edge) * (0.8 + r() * 0.4);
-    const j = 1 + (r() - 0.5) * 0.16;
-    let R = c[0] * j, G = c[1] * j, B = c[2] * j;
-    if (sky && r() < 0.12) { R = lerp(R, 255, 0.35); G = lerp(G, 250, 0.35); B = lerp(B, 220, 0.2); } // pale streaks
-    o.strokeStyle = `rgb(${R | 0},${G | 0},${B | 0})`;
-    o.lineWidth = w;
-    o.beginPath();
-    let px = x - Math.cos(ang(x, yy)) * len / 2, py = yy - Math.sin(ang(x, yy)) * len / 2;
-    o.moveTo(px, py);
-    for (let s = 0; s < 3; s++) { const a = ang(px, py); px += Math.cos(a) * len / 3; py += Math.sin(a) * len / 3; o.lineTo(px, py); }
+    if (edge > 0.6) continue; // edges are already detailed by the small brush
+    const len = (sky ? 22 : 15) * k * (0.75 + r() * 0.5);
+    const j = 1 + (r() - 0.5) * 0.26;
+    let col = [c[0] * j, c[1] * j, c[2] * j];
+    if (sky && r() < 0.14) col = [lerp(col[0], 255, 0.4), lerp(col[1], 250, 0.4), lerp(col[2], 225, 0.25)];
+    o.strokeStyle = `rgb(${clamp(col[0], 0, 255) | 0},${clamp(col[1], 0, 255) | 0},${clamp(col[2], 0, 255) | 0})`;
+    o.lineWidth = (sky ? 5.5 : 5) * k * (0.8 + r() * 0.4);
+    const a0 = ang(x, yy);
+    let px = x - Math.cos(a0) * len / 2, py = yy - Math.sin(a0) * len / 2;
+    o.beginPath(); o.moveTo(px, py);
+    for (let q = 0; q < 3; q++) { const a1 = ang(px, py); px += Math.cos(a1) * len / 3; py += Math.sin(a1) * len / 3; o.lineTo(px, py); }
     o.stroke();
-    if (r() < 0.3) { // impasto ridge highlight
-      o.strokeStyle = `rgba(255,252,236,${(0.18 + r() * 0.15).toFixed(2)})`; o.lineWidth = w * 0.3;
-      o.stroke();
-    }
   }
   // halos: concentric broken rings of chrome yellow / white round each light
   for (const l of lights) {

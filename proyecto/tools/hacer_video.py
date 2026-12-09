@@ -41,11 +41,12 @@ def step(n, msg):
     print(f"\n=== {n}. {msg}  [{time.time() - T0:5.0f} s]", flush=True)
 
 
-def run(cmd, env=None):
+def run(cmd, env=None, check=True):
     print("   $", " ".join(cmd), flush=True)
     r = subprocess.run(cmd, env={**os.environ, **(env or {})})
-    if r.returncode:
+    if r.returncode and check:
         sys.exit(f"\nFALLÓ el paso anterior (código {r.returncode}). Copia el error de arriba y pásaselo a Claude.")
+    return r.returncode == 0
 
 
 for need in ("ffmpeg", "node"):
@@ -79,9 +80,23 @@ else:
         step(1, "reutilizando la voz existente")
     else:
         step(1, "narración con voz neural gratis (necesita internet)")
-        run([PY, "tools/voice_tts.py", story, "--voice", opt("--voz", "es-EC-AndreaNeural"), "--rate", opt("--velocidad", "-8%")])
-    step(2, "sincronizando planos con las palabras")
-    run([PY, "tools/timing.py", story, video])
+        ok = run([PY, "tools/voice_tts.py", story, "--voice", opt("--voz", "es-EC-AndreaNeural"), "--rate", opt("--velocidad", "-8%")], check=False)
+        if not ok:
+            # plan B: the free voice service failed (no internet, service changed). Keep going instead of aborting.
+            script_t = os.path.getmtime(f"{story}/SCRIPT.md")
+            have = all(os.path.exists(f"{story}/{f}") and os.path.getmtime(f"{story}/{f}") >= script_t for f in ("voice.wav", "words.json"))
+            if have:
+                print("\n   ! La voz no se pudo generar: uso la narración anterior (el guion no cambió desde entonces).")
+            else:
+                print("\n   ! La voz no se pudo generar y no hay una narración válida guardada.")
+                print("     Sigo SIN VOZ (tiempos estimados). Para narrar después: graba stories/<nombre>/voice.wav y usa --mi-voz.")
+                args.append("--sin-voz")
+                run([PY, "tools/timing.py", story, video, "--estimate"])
+                if os.path.exists(f"{story}/voice.wav"):
+                    os.replace(f"{story}/voice.wav", f"{story}/voice_desactivada.wav")
+    if not flag("--sin-voz"):
+        step(2, "sincronizando planos con las palabras")
+        run([PY, "tools/timing.py", story, video])
 
 # 3. Remotion's Chrome (works round the unzip hang with new Node versions) -------------------------------
 base = os.path.join("node_modules", ".remotion", "chrome-headless-shell")
@@ -112,6 +127,8 @@ if flag("--prueba"):
     total = json.load(open(f"{video}/timing.json", encoding="utf-8"))["total"]
     frames = ",".join(str(int(total * f)) for f in (0.04, 0.2, 0.33, 0.45, 0.55, 0.68, 0.82, 0.95))
     run(["node", "scripts/stills.mjs", f"{out}/{style}_", frames, "0.5", comp], env={"STYLE": style})
+    if os.path.exists(f"{story}/voice_desactivada.wav"):
+        os.replace(f"{story}/voice_desactivada.wav", f"{story}/voice.wav")
     print(f"\nListo: fotogramas en {out}/{style}_*.jpg")
     if WIN: os.startfile(os.path.abspath(out))
     sys.exit(0)

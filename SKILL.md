@@ -11,6 +11,7 @@ python tools/hacer_video.py <nombre> [--estilo anime|vangogh|picasso] [--2k] [--
 ```
 El comando hace voz → tiempos → audio → render → mp4 final en `out/<nombre>/<nombre>_<estilo>.mp4`. En Windows también prepara el Chrome de Remotion y abre el video al terminar.
 - Para un cuento NUEVO, el trabajo de Claude es preparar `stories/<nombre>/SCRIPT.md` y `src/videos/<nombre>/` (copia de `cuento/` con su `story.ts`, sus escenas y su composición `<Nombre>` en `Root.tsx`). También adapta `audio/music.py` y `audio/sfx.py` a las palabras clave del nuevo guion (`T.W("palabra")`). Después el usuario solo ejecuta el comando.
+- Si la voz gratis falla (sin internet o servicio caído), el comando no se detiene: reutiliza la narración anterior si el guion no cambió, y si no, sigue sin voz con tiempos estimados y lo avisa.
 - `--prueba` renderiza solo 8 fotogramas para revisar el look en ~1 minuto. Úsalo siempre antes del render completo de un cuento nuevo o de un estilo nuevo.
 
 ## Estilos
@@ -34,7 +35,9 @@ Ejemplo probado: **El frasco del viento**, un cuento original de 69 s (11 planos
   - La música es siempre original y no se imitan melodías reconocibles.
 - Historia, personajes, voz y música son SIEMPRE nuestros. Un cuento clásico de dominio público (Esopo, Grimm, Andersen, leyendas populares) se puede adaptar, pero con diseños propios.
 - Narración en español, con una sola voz cálida y un tono estable. Sin actuación exagerada por línea.
-- Subtítulos apagados por defecto. Se encienden con `--props='{"subs":true}'` si el usuario los pide.
+- Subtítulos apagados por defecto. Con `--subtitulos` (o props `{"subs":true}`) salen **palabra por palabra** al estilo de los shorts: páginas de hasta 4 palabras y la palabra que se está diciendo resaltada con un pequeño rebote.
+  - Cada estilo los dibuja distinto: anime con letra redonda crema y amarilla; Van Gogh con serif inclinada en amarillo cromo; Picasso en mayúsculas con la palabra activa sobre un bloque terracota.
+  - Las páginas se cortan por frase o por pausa, y nunca terminan en "de", "la" o "y".
 - Mezcla estándar: música -11 LU y efectos -15 LU respecto a la voz, la música baja 4 dB bajo las palabras y el máster queda en -14 LUFS con pico verdadero de -1 dBTP.
 - Exportación final en 2K vertical: composición `Cuento2K` (1440x2560).
 - Guardar después de cada paso. "Hazlo" basta una vez aprobado el guion.

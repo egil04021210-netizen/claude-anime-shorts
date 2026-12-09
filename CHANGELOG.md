@@ -1,0 +1,13 @@
+# Cambios
+
+## 2026-12-08 — v1.2
+- **Van Gogh más pictórico:** pintura por capas con pinceles de tres tamaños (Hertzmann 1998). Trazos curvos largos que siguen los contornos y se cortan donde cambia el color; detalle fino solo donde hace falta. Encima van las rayitas cortas que vibran, característica del estilo.
+- **Subtítulos palabra por palabra** (`--subtitulos`): páginas cortas, palabra activa resaltada con rebote, con un diseño propio para anime, Van Gogh y Picasso.
+- **`hacer_video.py` más robusto:** si falla la voz gratis, reutiliza la narración anterior o sigue sin voz en vez de abortar.
+- La vista previa (`stills.mjs`) acepta `SUBS=1` para ver los subtítulos.
+
+## 2026-12-06 — v1.1
+- Estilos Van Gogh y Picasso, comando único `hacer_video.py` y arreglos para Windows (`npm.cmd`, Chrome de Remotion, `--concurrency 3`).
+
+## 2026-12-06 — v1.0
+- Motor de anime retro (Canvas2D + Remotion), cuento de ejemplo "El frasco del viento", música y efectos sintetizados.
