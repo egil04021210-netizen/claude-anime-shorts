@@ -40,7 +40,6 @@ function paginate(words: Word[]): Page[] {
 const LOOKS: Record<StyleName, { font: string; size: number; upper: boolean; color: string; active: string; edge: string; block?: string; tilt: number }> = {
   anime: { font: "'Trebuchet MS', 'Arial Rounded MT Bold', 'Segoe UI', sans-serif", size: 86, upper: false, color: "#fff7e6", active: "#ffd84a", edge: "#2a1838", tilt: 0 },
   vangogh: { font: "Georgia, 'Palatino Linotype', 'Book Antiqua', serif", size: 88, upper: false, color: "#fdf6d8", active: "#f6d24a", edge: "#14205a", tilt: 3 },
-  picasso: { font: "'Arial Black', 'Arial Bold', Impact, sans-serif", size: 74, upper: true, color: "#f4ead6", active: "#1c1612", edge: "#1c1612", block: "#c8603e", tilt: 4 },
 };
 
 export const Subtitles: React.FC<{ style?: StyleName }> = ({ style = "anime" }) => {

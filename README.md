@@ -1,4 +1,4 @@
-# Claude Anime Shorts — cuentos en anime retro, Van Gogh y Picasso
+# Claude Anime Shorts — cuentos en anime retro y Van Gogh
 
 Una skill para Claude que hace **cortos verticales de cuentos (55-75 s) con estética de anime retro pintado a mano** (TV y cine de los 80-90):
 - fondos de gouache y cúmulos con sombras lila;
@@ -10,17 +10,18 @@ Una skill para Claude que hace **cortos verticales de cuentos (55-75 s) con est�
 
 Todo se dibuja en tu propio PC con Canvas2D dentro de [Remotion]. No usa generadores de video con IA ni APIs de pago: la única opción con internet es la voz gratis de Edge TTS.
 
-Tres estilos con el mismo motor (uno por cuento): **anime retro**, **Van Gogh** (pinceladas en remolino y cielos estrellados) y **Picasso** (facetas cubistas y caras de frente y de perfil).
+Dos estilos con el mismo motor (uno por cuento): **anime retro** y **Van Gogh** (pinceladas en remolino y cielos estrellados).
 
-Ejemplo incluido: **El frasco del viento** (63 s, 11 planos), en `proyecto/`, con un video de ejemplo en cada estilo en `ejemplo/`.
+Ejemplo incluido: **El frasco del viento** (63 s, 11 planos), en `proyecto/`, con videos de ejemplo en `ejemplo/` (solo en tu copia local).
 
 ## Un solo comando
 ```
 cd proyecto
 python tools/hacer_video.py cuento                    # estilo del cuento (anime)
 python tools/hacer_video.py cuento --estilo vangogh
-python tools/hacer_video.py cuento --estilo picasso --2k
-python tools/hacer_video.py cuento --estilo picasso --prueba   # solo 8 fotos para revisar el look
+python tools/hacer_video.py cuento --estilo vangogh --2k --subtitulos
+python tools/hacer_video.py cuento --estilo vangogh --prueba   # solo 8 fotos para revisar el look
+python tools/hacer_video.py cuento --subir privado --para-ninos  # y lo sube a YouTube (ver references/YOUTUBE.md)
 ```
 Hace la voz narrada, los tiempos, la música, los efectos, el render y el mp4 final (`proyecto/out/cuento/cuento_<estilo>.mp4`). Opciones: `--subtitulos` (palabra por palabra, con un diseño para cada estilo), `--voz es-EC-LuisNeural`, `--velocidad -12%`, `--mi-voz` (tu grabación en `stories/cuento/voice.wav`), `--reusar-voz`, `--sin-voz`, `--subtitulos`, `--hilos 2`.
 
@@ -33,6 +34,7 @@ Hace la voz narrada, los tiempos, la música, los efectos, el render y el mp4 fi
 | `proyecto/tools/` | Voz TTS con tiempos por palabra, tiempos con Whisper para voz propia, `timing.py`, mux |
 | `proyecto/scripts/` | Fotogramas fijos, hojas comparativas, QA fotograma a fotograma |
 | `proyecto/stories/cuento/` | Guion, `words.json` y (cuando la generes) la voz |
+| `references/YOUTUBE.md` | Subir a YouTube Shorts: configuración de una sola vez, uso y límites |
 | `references/STYLE_BIBLE.md` | La fórmula de guion y de imagen del anime retro, con números |
 | `references/reports/` | Color, fondos, personajes, movimiento, post, sonido y estilos: valores y recetas |
 | `references/frames/` | Fotogramas del ejemplo (nuestros) para comparar tus planos |
@@ -71,6 +73,7 @@ Sin voz, `python tools/timing.py stories/cuento src/videos/cuento --estimate` es
 - **Revisados y descartados por ahora** (no encajan con un proyecto local, gratis y en español):
   - *gyoridavid/short-video-maker*: Kokoro TTS + Whisper + Pexels + Remotion. Kokoro tiene voces en español, pero su paquete ONNX aún no soporta Python 3.14.
   - *ShortGPT*, *MoneyPrinterTurbo*, *auto-shorts*: generan con video de archivo y APIs.
+  - *youtube-studio* (openclaw): sube videos, muestra estadísticas y responde comentarios. No funciona en Windows tal como está y usa una API de pago, así que escribimos nuestro propio `subir_youtube.py` (ver `references/YOUTUBE.md`).
   - *Rhubarb Lip Sync*: anima la boca a partir del audio. Útil cuando los personajes tengan diálogos propios.
 
 ## Créditos y licencia

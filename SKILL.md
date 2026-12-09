@@ -1,25 +1,30 @@
 ---
 name: anime-retro-short
-description: Crea cortos verticales de cuentos (~55-75 s, 1080x1920 o 2K) en tres estilos — anime retro pintado a mano de los 80-90, pintura postimpresionista tipo Van Gogh (pinceladas en remolino, cielos estrellados) o cubismo tipo Picasso (facetas, caras de frente y de perfil) — (fondos de gouache, cúmulos con sombras lila, personajes cel con línea marrón fina y una sombra dura, cámara multiplano, grano de película, halación), narración en español con tiempos por palabra, música original de vals pastoral y efectos sintetizados. Todo se dibuja con Canvas2D dentro de Remotion en tu propio PC, sin generadores de video con IA. Usar cuando el usuario pida un video de un cuento "estilo anime retro", "como el del frasco del viento", "anime pintado a mano", un corto animado de una fábula, leyenda o cuento infantil, o diga "usa la skill de anime", "estilo Van Gogh", "estilo Picasso" o "cubista".
+description: Crea cortos verticales de cuentos (~55-75 s, 1080x1920 o 2K) en dos estilos — anime retro pintado a mano de los 80-90 o pintura postimpresionista tipo Van Gogh (pinceladas en remolino, cielos estrellados) — (fondos de gouache, cúmulos con sombras lila, personajes cel con línea marrón fina y una sombra dura, cámara multiplano, grano de película, halación), narración en español con tiempos por palabra, música original de vals pastoral y efectos sintetizados. Todo se dibuja con Canvas2D dentro de Remotion en tu propio PC, sin generadores de video con IA. Usar cuando el usuario pida un video de un cuento "estilo anime retro", "como el del frasco del viento", "anime pintado a mano", un corto animado de una fábula, leyenda o cuento infantil, o diga "usa la skill de anime", "estilo Van Gogh", o pida subir el cuento a YouTube.
 ---
 
-# Corto de cuento en anime retro, Van Gogh o Picasso (Canvas2D + Remotion)
+# Corto de cuento en anime retro o Van Gogh (Canvas2D + Remotion)
 
 ## Comando único
 ```
-python tools/hacer_video.py <nombre> [--estilo anime|vangogh|picasso] [--2k] [--prueba] [--reusar-voz] [--sin-voz] [--mi-voz] [--voz es-EC-LuisNeural] [--subtitulos]
+python tools/hacer_video.py <nombre> [--estilo anime|vangogh] [--2k] [--prueba] [--reusar-voz] [--sin-voz] [--mi-voz] [--voz es-EC-LuisNeural] [--subtitulos] [--subir privado|oculto|publico --para-ninos|--no-para-ninos [--programar "AAAA-MM-DD HH:MM"]]
 ```
 El comando hace voz → tiempos → audio → render → mp4 final en `out/<nombre>/<nombre>_<estilo>.mp4`. En Windows también prepara el Chrome de Remotion y abre el video al terminar.
 - Para un cuento NUEVO, el trabajo de Claude es preparar `stories/<nombre>/SCRIPT.md` y `src/videos/<nombre>/` (copia de `cuento/` con su `story.ts`, sus escenas y su composición `<Nombre>` en `Root.tsx`). También adapta `audio/music.py` y `audio/sfx.py` a las palabras clave del nuevo guion (`T.W("palabra")`). Después el usuario solo ejecuta el comando.
 - Si la voz gratis falla (sin internet o servicio caído), el comando no se detiene: reutiliza la narración anterior si el guion no cambió, y si no, sigue sin voz con tiempos estimados y lo avisa.
 - `--prueba` renderiza solo 8 fotogramas para revisar el look en ~1 minuto. Úsalo siempre antes del render completo de un cuento nuevo o de un estilo nuevo.
 
+## YouTube
+`tools/subir_youtube.py` sube el mp4 final con la API oficial: título y descripción salen del guion; por defecto en privado; `--programar` fija la hora de publicación; `--canal` muestra estadísticas. Configuración y límites en `references/YOUTUBE.md`.
+- Siempre pide `--para-ninos` o `--no-para-ninos` (COPPA). Claude no lo decide por el usuario.
+- Claude nunca sube ni publica por su cuenta: el usuario ejecuta el comando o lo pide explícitamente.
+- Las credenciales viven en `~/.claude-anime-shorts/youtube/` y jamás van al repositorio.
+
 ## Estilos
 Un estilo por cuento: la constante `STYLE` de `story.ts` o `--estilo`. Detalle completo en `references/reports/styles.md`.
 - **anime:** fondos de gouache retro y personajes cel.
 - **vangogh:** las mismas escenas repintadas con pinceladas empastadas que siguen los contornos, cielos con vórtices y espirales, estrellas con halos concéntricos, un cielo que "hierve" (3 variantes) y contornos ultramar. Lía va con pinceladas en el vestido.
-- **picasso:** facetas cubistas que siguen los objetos, paleta de ocres y azules (de noche, el período azul) y una cara cubista: un ojo de frente, otro de perfil y la nariz de perfil.
-- **Regla:** son estilos de época. No se copia ningún cuadro (nada de reproducir *La noche estrellada* ni obras de Picasso). En lo que se publica se describe como "inspirado en el postimpresionismo" o "en el cubismo".
+- **Regla:** son estilos de época. No se copia ningún cuadro (nada de reproducir *La noche estrellada*). En lo que se publica se describe como "inspirado en el postimpresionismo".
 
 Ejemplo probado: **El frasco del viento**, un cuento original de 69 s (11 planos). Lía, una niña de un pueblo donde hace cien años no sopla el viento, sube una colina con un frasco vacío.
 - Proyecto completo y listo para usar: `proyecto/` (composiciones `Cuento` en 1080x1920 y `Cuento2K` en 1440x2560, a 30 fps).
@@ -36,7 +41,7 @@ Ejemplo probado: **El frasco del viento**, un cuento original de 69 s (11 planos
 - Historia, personajes, voz y música son SIEMPRE nuestros. Un cuento clásico de dominio público (Esopo, Grimm, Andersen, leyendas populares) se puede adaptar, pero con diseños propios.
 - Narración en español, con una sola voz cálida y un tono estable. Sin actuación exagerada por línea.
 - Subtítulos apagados por defecto. Con `--subtitulos` (o props `{"subs":true}`) salen **palabra por palabra** al estilo de los shorts: páginas de hasta 4 palabras y la palabra que se está diciendo resaltada con un pequeño rebote.
-  - Cada estilo los dibuja distinto: anime con letra redonda crema y amarilla; Van Gogh con serif inclinada en amarillo cromo; Picasso en mayúsculas con la palabra activa sobre un bloque terracota.
+  - Cada estilo los dibuja distinto: anime con letra redonda crema y amarilla; Van Gogh con serif inclinada en amarillo cromo.
   - Las páginas se cortan por frase o por pausa, y nunca terminan en "de", "la" o "y".
 - Mezcla estándar: música -11 LU y efectos -15 LU respecto a la voz, la música baja 4 dB bajo las palabras y el máster queda en -14 LUFS con pico verdadero de -1 dBTP.
 - Exportación final en 2K vertical: composición `Cuento2K` (1440x2560).

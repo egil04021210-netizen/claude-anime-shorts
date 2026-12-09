@@ -6,3 +6,6 @@ __pycache__/
 *.pyc
 stories/*/voice.mp3
 .DS_Store
+# credenciales de YouTube: viven en ~/.claude-anime-shorts/youtube, nunca en el repositorio
+client_secret*.json
+token.json

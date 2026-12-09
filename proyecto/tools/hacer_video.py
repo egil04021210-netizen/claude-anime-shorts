@@ -2,11 +2,11 @@
 #
 #   python tools/hacer_video.py                          (the example story, its own style)
 #   python tools/hacer_video.py cuento --estilo vangogh  (same story, Van Gogh look)
-#   python tools/hacer_video.py cuento --estilo picasso --2k
+#   python tools/hacer_video.py cuento --estilo vangogh --2k --subtitulos
 #
 # Options:
 #   <nombre>              story folder stories/<nombre> + video code src/videos/<nombre> (default: cuento)
-#   --estilo X            anime | vangogh | picasso (default: the STYLE in story.ts)
+#   --estilo X            anime | vangogh (default: the STYLE in story.ts)
 #   --voz V               Edge TTS voice (default es-EC-AndreaNeural), e.g. es-EC-LuisNeural, es-MX-DaliaNeural
 #   --velocidad -8%       speaking rate
 #   --mi-voz              use stories/<nombre>/voice.wav that YOU recorded (timings with faster-whisper)
@@ -16,6 +16,8 @@
 #   --subtitulos          burn in subtitles
 #   --prueba              only 8 preview stills (fast check of the look), no video
 #   --hilos N             render tabs (default 3; lower it if a render times out)
+#   --subir [privado|oculto|publico]   upload the result to YouTube afterwards (tools/subir_youtube.py, needs
+#                         --para-ninos or --no-para-ninos; --programar "AAAA-MM-DD HH:MM" schedules it)
 # The result: out/<nombre>/<nombre>_<estilo>.mp4 (and it opens when done, on Windows).
 import json, os, shutil, subprocess, sys, time, zipfile
 
@@ -24,9 +26,10 @@ os.chdir(ROOT)
 args = sys.argv[1:]
 flag = lambda f: f in args
 def opt(f, d=None):
-    return args[args.index(f) + 1] if f in args and args.index(f) + 1 < len(args) else d
+    i = args.index(f) + 1 if f in args else -1
+    return args[i] if 0 < i < len(args) and not args[i].startswith("--") else d
 
-VALUED = ("--estilo", "--voz", "--velocidad", "--hilos")
+VALUED = ("--estilo", "--voz", "--velocidad", "--hilos", "--subir", "--programar")
 pos = [a for i, a in enumerate(args) if not a.startswith("--") and (i == 0 or args[i - 1] not in VALUED)]
 name = pos[0] if pos else "cuento"
 story, video = f"stories/{name}", f"src/videos/{name}"
@@ -62,8 +65,8 @@ if not os.path.isdir(story) or not os.path.isdir(video):
 src = open(f"{video}/story.ts", encoding="utf-8").read()
 default_style = (src.split('export const STYLE: StyleName = "')[1].split('"')[0]) if 'export const STYLE: StyleName = "' in src else "anime"
 style = opt("--estilo", default_style)
-if style not in ("anime", "vangogh", "picasso"):
-    sys.exit("--estilo debe ser anime, vangogh o picasso")
+if style not in ("anime", "vangogh"):
+    sys.exit("--estilo debe ser anime o vangogh")
 props = {"style": style, "subs": flag("--subtitulos")}
 
 # 1. narration ------------------------------------------------------------------------------------------
@@ -155,5 +158,12 @@ step(6, "uniendo imagen y sonido")
 final = f"{out}/{name}_{style}{'_2K' if flag('--2k') else ''}.mp4"
 run([PY, "tools/mux.py", silent, "audio/out/mix.wav", final])
 print(f"\n*** LISTO en {(time.time() - T0) / 60:.1f} min: {final}")
+if flag("--subir"):
+    step(7, "subiendo a YouTube")
+    up = [PY, "tools/subir_youtube.py", name, "--video", final, "--privacidad", opt("--subir", "privado")]
+    up += [f for f in ("--para-ninos", "--no-para-ninos") if flag(f)]
+    if opt("--programar"):
+        up += ["--programar", opt("--programar")]
+    run(up, check=False)
 if WIN:
     os.startfile(os.path.abspath(final))

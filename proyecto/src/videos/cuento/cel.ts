@@ -40,26 +40,6 @@ const LIA0 = {
 export const LIA: typeof LIA0 = { ...LIA0 };
 onStyle(() => Object.assign(LIA, LIA0, charStyle().colors)); // costume colours follow the style
 
-/** approximate bounding box of a path function (records the coordinates it passes to the context) */
-function bbox(ctx: Ctx, path: () => void) {
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  const add = (x: number, y: number) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); };
-  const c = ctx as any;
-  const saved: Record<string, any> = {};
-  const rec: Record<string, (...a: number[]) => void> = {
-    moveTo: (x, y) => add(x, y), lineTo: (x, y) => add(x, y),
-    quadraticCurveTo: (a, b, x, y) => { add(a, b); add(x, y); },
-    bezierCurveTo: (a, b, c2, d, x, y) => { add(a, b); add(c2, d); add(x, y); },
-    ellipse: (x, y, rx, ry) => { add(x - rx, y - ry); add(x + rx, y + ry); },
-    arc: (x, y, r) => { add(x - r, y - r); add(x + r, y + r); },
-    roundRect: (x, y, w, h) => { add(x, y); add(x + w, y + h); },
-    rect: (x, y, w, h) => { add(x, y); add(x + w, y + h); },
-    closePath: () => {},
-  };
-  for (const k of Object.keys(rec)) { saved[k] = c[k]; c[k] = rec[k]; }
-  try { path(); } finally { for (const k of Object.keys(rec)) delete c[k]; }
-  return { x0, y0, x1, y1, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0 };
-}
 
 // ---------------------------------------------------------------------------------------------- colour helpers
 const mul = (c: string, m: string) => { const a = hex(c), b = hex(m); return rgb(a[0] * b[0] / 255, a[1] * b[1] / 255, a[2] * b[2] / 255); };
@@ -77,21 +57,7 @@ export function cel(ctx: Ctx, L: Look, path: () => void, base: string, ld: numbe
   ctx.beginPath(); path();
   ctx.fillStyle = lit; ctx.fill();
   ctx.save(); ctx.clip();
-  if (CS.shadow === "planes") {
-    // cubist planes: the shape is cut by straight lines through its centre into a lit, a shadow and a pale facet
-    const b = bbox(ctx, path);
-    const R = Math.max(b.w, b.h) * 2 + 10;
-    const t = -ld * 0.35 + Math.PI / 2;           // near-vertical cut, leaning with the light
-    const nx = Math.cos(t), ny = Math.sin(t);
-    ctx.fillStyle = sh;
-    ctx.beginPath();
-    ctx.moveTo(b.cx + nx * R, b.cy + ny * R); ctx.lineTo(b.cx - nx * R, b.cy - ny * R);
-    ctx.lineTo(b.cx - nx * R - ld * R, b.cy - ny * R); ctx.lineTo(b.cx + nx * R - ld * R, b.cy + ny * R); ctx.closePath(); ctx.fill();
-    if (b.w > 40) { // a pale wedge on the lit side
-      ctx.fillStyle = alpha(toHexs(mix(lit, "#ffffff", 0.35)), 0.8);
-      ctx.beginPath(); ctx.moveTo(b.cx + ld * b.w * 0.1, b.y0 - 5); ctx.lineTo(b.cx + ld * b.w * 0.6, b.y0 - 5); ctx.lineTo(b.cx + ld * b.w * 0.15, b.cy + b.h * 0.15); ctx.closePath(); ctx.fill();
-    }
-  } else {
+  {
     // shadow = shape minus (shape shifted toward the light)
     ctx.beginPath(); ctx.rect(-5000, -5000, 10000, 10000);
     ctx.save(); ctx.translate(ld * off, -off * 0.45); path(); ctx.restore();
@@ -395,37 +361,7 @@ export function drawLia(ctx: Ctx, L: Look, p: Pose, ld: number, px: number) {
     ctx.lineWidth = lw * 0.9;
     ctx.beginPath(); ctx.moveTo(cx - w * 0.3, cy + h * 0.64); ctx.lineTo(cx + w * 0.35, cy + h * 0.62); ctx.stroke();
   };
-  if (CS.face === "cubist") {
-    // cubist face (the period style, not any particular painting): one eye seen from the front, the other
-    // from the side and higher, the nose in profile breaking out of the cheek line, an off-centre mouth
-    const sideX = ld; // the profile is turned toward the light
-    const closed = blink > 0.6 || expr === "closed" || expr === "smile";
-    ctx.lineCap = "round"; ctx.lineJoin = "miter"; ctx.strokeStyle = L.line;
-    // frontal almond eye (shadow side)
-    const fx1 = hx - sideX * HW * 0.2, fy1 = ey + 6;
-    if (closed) { ctx.lineWidth = lw * 1.6; ctx.beginPath(); ctx.moveTo(fx1 - 34, fy1); ctx.quadraticCurveTo(fx1, fy1 + (expr === "smile" ? -20 : 16), fx1 + 34, fy1); ctx.stroke(); }
-    else {
-      ctx.fillStyle = "#f6efe0"; ctx.lineWidth = lw * 1.4;
-      ctx.beginPath(); ctx.moveTo(fx1 - 38, fy1); ctx.quadraticCurveTo(fx1, fy1 - 34, fx1 + 38, fy1); ctx.quadraticCurveTo(fx1, fy1 + 26, fx1 - 38, fy1); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = L.line; ctx.beginPath(); ctx.arc(fx1 + (p.lookX ?? 0) * 10, fy1 - 2 + (p.lookY ?? 0) * 6, expr === "surprised" ? 9 : 12, 0, TAU); ctx.fill();
-    }
-    // profile eye (lit side, higher): a sideways triangle with a dot
-    const fx2 = hx + sideX * HW * 0.22, fy2 = ey - 22;
-    ctx.fillStyle = "#f6efe0"; ctx.lineWidth = lw * 1.4;
-    ctx.beginPath(); ctx.moveTo(fx2 - sideX * 26, fy2 - 16); ctx.lineTo(fx2 + sideX * 30, fy2); ctx.lineTo(fx2 - sideX * 26, fy2 + (closed ? -12 : 16)); ctx.closePath(); ctx.fill(); ctx.stroke();
-    if (!closed) { ctx.fillStyle = L.line; ctx.beginPath(); ctx.arc(fx2 + sideX * 4, fy2, 7, 0, TAU); ctx.fill(); }
-    // profile nose: a long wedge that leaves the face outline on the lit side
-    const n0x = hx + sideX * 8, n0y = ey - 30;
-    cel(ctx, L, () => { ctx.moveTo(n0x, n0y); ctx.lineTo(hx + sideX * HW * 0.62, fy + HH * 0.25); ctx.lineTo(hx + sideX * HW * 0.3, fy + HH * 0.3); ctx.closePath(); }, LIA.skin, -ld, 10, lw);
-    // mouth: two flat lips, off centre toward the frontal side
-    const mx2 = hx - sideX * 14, my2 = fy + HH * 0.37;
-    const op = clamp((p.mouth ?? 0) + (expr === "surprised" ? 0.8 : 0) + (expr === "wonder" ? 0.4 : 0));
-    ctx.fillStyle = "#a8463f"; ctx.lineWidth = lw * 1.2;
-    ctx.beginPath(); ctx.moveTo(mx2 - 26, my2); ctx.lineTo(mx2, my2 - 10 - op * 8); ctx.lineTo(mx2 + 24, my2 - 2); ctx.lineTo(mx2, my2 + 9 + op * 10); ctx.closePath(); ctx.fill(); ctx.stroke();
-    if (expr === "smile" || expr === "wonder") { ctx.beginPath(); ctx.moveTo(mx2 - 26, my2); ctx.lineTo(mx2 + 24, my2 - 2); ctx.stroke(); }
-    // one geometric rose cheek
-    ctx.fillStyle = "rgba(214,120,100,.55)"; ctx.beginPath(); ctx.arc(hx - sideX * HW * 0.28, fy + HH * 0.26, 20, 0, TAU); ctx.fill();
-  } else {
+  {
   eye(-1); eye(1);
 
   // blush (soft + three hatch lines)
@@ -492,12 +428,7 @@ export function drawLia(ctx: Ctx, L: Look, p: Pose, ld: number, px: number) {
 
   // brows (over the bangs, retro style)
   ctx.strokeStyle = L.line; ctx.lineWidth = lw * 1.5; ctx.lineCap = "round";
-  if (CS.face === "cubist") {
-    for (const side of [-1, 1]) {
-      const bx = hx + side * HW * 0.21, by = ey - 64 - (side === ld ? 22 : 0);
-      ctx.beginPath(); ctx.moveTo(bx - 26, by + (expr === "determined" ? side * 8 : 4)); ctx.lineTo(bx + 26, by - (expr === "determined" ? side * 8 : 4)); ctx.stroke();
-    }
-  } else for (const side of [-1, 1]) {
+  for (const side of [-1, 1]) {
     const bx = hx + side * ex + turn * HW * 0.14, by = ey - 58;
     const inner = expr === "determined" ? 10 : expr === "sad" || expr === "tired" ? -10 : expr === "surprised" || expr === "wonder" ? -8 : 0;
     ctx.beginPath(); ctx.moveTo(bx - side * 20, by + inner); ctx.quadraticCurveTo(bx, by - 8 - (expr === "surprised" ? 8 : 0), bx + side * 24, by + 2); ctx.stroke();

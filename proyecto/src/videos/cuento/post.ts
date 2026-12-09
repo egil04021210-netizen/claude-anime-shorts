@@ -65,7 +65,7 @@ export function post(src: HTMLCanvasElement, dst: CanvasRenderingContext2D, L: L
   rg.addColorStop(0, "rgba(255,255,255,1)"); rg.addColorStop(1, `rgba(${(255 * (1 - v)) | 0},${(255 * (1 - v * 0.95)) | 0},${(255 * (1 - v * 0.8)) | 0},1)`);
   dst.fillStyle = rg; dst.fillRect(0, 0, W, H);
   // grain
-  // canvas / paper texture (van gogh: linen weave, picasso: paper)
+  // canvas / paper texture (van gogh: linen weave)
   if (SP.texture) {
     dst.globalCompositeOperation = "overlay"; dst.globalAlpha = SP.textureA;
     const pt = dst.createPattern(texture(SP.texture), "repeat")!;

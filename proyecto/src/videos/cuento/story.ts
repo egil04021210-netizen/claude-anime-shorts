@@ -7,7 +7,7 @@ import { Key } from "./camera";
 import { LightName, LOOKS } from "./look";
 import { getLook, StyleName } from "./style";
 
-/** the look of this story: "anime" | "vangogh" | "picasso" (can be overridden at render time with --props) */
+/** the look of this story: "anime" | "vangogh" (can be overridden at render time with --props) */
 export const STYLE: StyleName = "anime";
 import { Env } from "./scenes";
 import { drawLia, Pose, jar } from "./cel";

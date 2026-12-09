@@ -1,18 +1,17 @@
-// STYLE: one engine, three painterly looks. A story picks one ("anime" | "vangogh" | "picasso") in story.ts
+// STYLE: one engine, two painterly looks. A story picks one ("anime" | "vangogh") in story.ts
 // (STYLE constant) or at render time with --props='{"style":"vangogh"}'.
 // What a style changes:
 //  1. palettes (merged over the anime LOOKS per light),
 //  2. static layers: re-painted after the normal painters run (vangogh: impasto strokes along a flow field with
-//     swirls and star halos; picasso: cubist facets: flat planes with tonal splits and dark contours),
-//  3. characters: line colour/width, how the shadow is laid (cel crescent | brushed | split planes), the face
-//     (anime | cubist: one eye frontal, one in profile, profile nose), costume colours,
+//     swirls and star halos),
+//  3. characters: line colour/width, how the shadow is laid (cel crescent | brushed), costume colours,
 //  4. film post: grain, halation, vignette, canvas / paper texture.
 // Never reproduce a specific painting: these are period styles applied to OUR scenes and characters.
 import { Look, LightName, LOOKS } from "./look";
 import { canvas } from "./brush";
 import { rng, clamp, lerp } from "./rand";
 
-export type StyleName = "anime" | "vangogh" | "picasso";
+export type StyleName = "anime" | "vangogh";
 let CUR: StyleName = "anime";
 export const getStyle = () => CUR;
 
@@ -63,46 +62,7 @@ const VG: Partial<Record<LightName, Partial<Look>>> = {
     grade: { lift: "#060e3a", gain: "#eef2ff", sat: 1.1, vignette: 0.36, halation: 0.28 },
   },
 };
-const PC: Partial<Record<LightName, Partial<Look>>> = {
-  day: {
-    skyTop: "#5f84aa", skyMid: "#9cb4c6", skyHorizon: "#e6decb",
-    cloudLit: "#f0e8d6", cloudMid: "#cfc8b8", cloudShade: "#8a8aa2", cloudRim: "#fbf4e4",
-    far: "#8494aa", farShade: "#5c6882", haze: "#d8d0c0",
-    hillLit: "#bcae66", hillMid: "#8e8a52", hillShade: "#55583f",
-    leafLit: "#9ea25e", leafMid: "#6a7446", leafShade: "#424e38", leafDeep: "#272e26",
-    trunk: "#7a5436", trunkShade: "#3e3030", ground: "#d8ba86", groundShade: "#9e8466",
-    wall: "#e8d8b4", wallShade: "#a69a88", roof: "#b8583a", roofShade: "#6e3a30", wood: "#6e4a32", window: "#3c5c8a",
-    celShadow: "#a8a2b4", celLight: "#fff6e4", rim: "#ffffff", line: "#1c1612",
-    grade: { lift: "#18161c", gain: "#fff8ea", sat: 0.94, vignette: 0.16, halation: 0 },
-  },
-  tarde: {
-    skyTop: "#5c7aa4", skyMid: "#b0b4be", skyHorizon: "#f0d8b4",
-    hillLit: "#c8ae5e", hillMid: "#9a8650", hillShade: "#5a5444", ground: "#dcb47e", wall: "#ecd4ac", line: "#1c1612",
-    celShadow: "#aa9cae", celLight: "#fff0dc",
-    grade: { lift: "#1a161c", gain: "#fff4e0", sat: 0.95, vignette: 0.18, halation: 0 },
-  },
-  golden: {
-    skyTop: "#4c5888", skyMid: "#c4866a", skyHorizon: "#ecc690",
-    cloudLit: "#f4cc98", cloudMid: "#d8987c", cloudShade: "#6c6488",
-    far: "#7a6888", farShade: "#56506e", haze: "#e0b494",
-    hillLit: "#ccaa5a", hillMid: "#9a7c4c", hillShade: "#4e4c60",
-    leafLit: "#b4a050", leafMid: "#76703e", leafShade: "#44465a", leafDeep: "#2a2a3c",
-    ground: "#e0aa78", wall: "#f0cc9c", roof: "#c05638", line: "#1e1514",
-    celShadow: "#9a8aac", celLight: "#ffe4bc", rim: "#ffe0a8",
-    grade: { lift: "#20161e", gain: "#ffeedc", sat: 0.98, vignette: 0.2, halation: 0 },
-  },
-  night: { // the blue period
-    skyTop: "#0e1830", skyMid: "#22365a", skyHorizon: "#46628a",
-    cloudLit: "#7a90b0", cloudMid: "#4e6488", cloudShade: "#2a3a5c",
-    far: "#2e4266", farShade: "#1e2e4e", haze: "#3a5478",
-    hillLit: "#3e5a72", hillMid: "#2c465e", hillShade: "#1a2c44",
-    leafLit: "#3c5a6c", leafMid: "#28445a", leafShade: "#182c42", leafDeep: "#0e1c30",
-    trunk: "#2e3448", ground: "#506078", wall: "#7c8ca4", wallShade: "#4c5a78", roof: "#4c4a66", window: "#e8b85a",
-    celShadow: "#5c6a90", celLight: "#ccd8ec", rim: "#c8d8f0", line: "#0c1018",
-    grade: { lift: "#0a0e1c", gain: "#eef2fa", sat: 0.9, vignette: 0.3, halation: 0.12 },
-  },
-};
-const OVR: Record<StyleName, Partial<Record<LightName, Partial<Look>>>> = { anime: {}, vangogh: VG, picasso: PC };
+const OVR: Record<StyleName, Partial<Record<LightName, Partial<Look>>>> = { anime: {}, vangogh: VG };
 
 const LOOK_CACHE = new Map<string, Look>();
 export function getLook(light: LightName): Look {
@@ -119,26 +79,22 @@ export function getLook(light: LightName): Look {
 // ---------------------------------------------------------------------------------------------- characters
 export type CharStyle = {
   lineMul: number;                       // line width multiplier
-  shadow: "cel" | "brush" | "planes";    // how the shadow is laid
-  face: "anime" | "cubist";
+  shadow: "cel" | "brush";              // how the shadow is laid
   blush: boolean;
   colors: Record<string, string>;       // costume overrides for LIA
 };
 const CHARS: Record<StyleName, CharStyle> = {
-  anime: { lineMul: 1, shadow: "cel", face: "anime", blush: true, colors: {} },
-  vangogh: { lineMul: 1.7, shadow: "brush", face: "anime", blush: false,
+  anime: { lineMul: 1, shadow: "cel", blush: true, colors: {} },
+  vangogh: { lineMul: 1.7, shadow: "brush", blush: false,
     colors: { dress: "#2c60b4", dressTrim: "#173a7a", hair: "#8a4222", hairHi: "#d08a3c", scarf: "#e8b820", clip: "#f2d040", boots: "#6a3c22" } },
-  picasso: { lineMul: 2.3, shadow: "planes", face: "cubist", blush: false,
-    colors: { dress: "#c0603e", dressTrim: "#6e2e24", blouse: "#ecdcc0", hair: "#2a2220", hairHi: "#5a5250", scarf: "#3c5c8a", clip: "#d8b048", skin: "#eccaa8", skinSh: "#c89a84", socks: "#d8d0bc", boots: "#3a2c24" } },
 };
 export const charStyle = () => CHARS[CUR];
 
 // ---------------------------------------------------------------------------------------------- post
-export type StylePost = { grain: number; weave: number; texture: "" | "linen" | "paper"; textureA: number };
+export type StylePost = { grain: number; weave: number; texture: "" | "linen"; textureA: number };
 const POSTS: Record<StyleName, StylePost> = {
   anime: { grain: 0.07, weave: 1, texture: "", textureA: 0 },
   vangogh: { grain: 0.035, weave: 0.6, texture: "linen", textureA: 0.16 },
-  picasso: { grain: 0.03, weave: 0.4, texture: "paper", textureA: 0.22 },
 };
 export const stylePost = () => POSTS[CUR];
 
@@ -394,113 +350,10 @@ function vangogh(src: HTMLCanvasElement, seed: number, k: number, sky: boolean, 
   return out;
 }
 
-const CUBIST = ["#c8a25a", "#a8743e", "#6b4a32", "#8c8a80", "#3f5f8a", "#24365a", "#d98f7a", "#7d8c5a", "#e8dcc0", "#b5583a", "#8fb0c8", "#4e5a3a", "#d8c08a", "#5a6a7a"];
-const hexRgb = (h: string) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
-const CUB = CUBIST.map(hexRgb);
-
-/** PICASSO: recursive splits by straight lines -> convex facets that follow the content (finer where colour
- *  changes, broad planes where it is flat), each a flat colour pulled toward a cubist palette with a tonal split,
- *  dark contours between planes. */
-function picasso(src: HTMLCanvasElement, seed: number, k: number, sky: boolean) {
-  const p = pixels(src);
-  const r = rng(seed * 17 + 5);
-  const out = canvas(p.W, p.H);
-  const o = out.getContext("2d")!;
-  type Poly = [number, number][];
-  const area = (q: Poly) => { let s = 0; for (let i = 0; i < q.length; i++) { const a = q[i], b = q[(i + 1) % q.length]; s += a[0] * b[1] - b[0] * a[1]; } return Math.abs(s) / 2; };
-  const cent = (q: Poly) => { let x = 0, y = 0; for (const v of q) { x += v[0]; y += v[1]; } return [x / q.length, y / q.length]; };
-  const samplePts = (q: Poly, n: number) => {
-    const pts: [number, number][] = [];
-    for (let i = 0; i < n; i++) {
-      const t = 1 + Math.floor(r() * (q.length - 2));
-      let a = r(), b = r(); if (a + b > 1) { a = 1 - a; b = 1 - b; }
-      pts.push([q[0][0] + a * (q[t][0] - q[0][0]) + b * (q[t + 1][0] - q[0][0]), q[0][1] + a * (q[t][1] - q[0][1]) + b * (q[t + 1][1] - q[0][1])]);
-    }
-    return pts;
-  };
-  const clip = (q: Poly, nx: number, ny: number, c: number, keep: number): Poly => {
-    const res: Poly = [];
-    for (let i = 0; i < q.length; i++) {
-      const a = q[i], b = q[(i + 1) % q.length];
-      const da = (a[0] * nx + a[1] * ny - c) * keep, db = (b[0] * nx + b[1] * ny - c) * keep;
-      if (da >= 0) res.push(a);
-      if (da * db < 0) { const t = da / (da - db); res.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); }
-    }
-    return res;
-  };
-  const Amin = (46 * k) ** 2, Amax = ((sky ? 330 : 230) * k) ** 2;
-  const leaves: { q: Poly; c: number[] }[] = [];
-  const stack: Poly[] = [[[0, 0], [p.W, 0], [p.W, p.H], [0, p.H]]];
-  const colDist = (a: number[], b: number[]) => Math.sqrt((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2) / 441;
-  const meanOf = (cs: number[][]) => [0, 1, 2].map((i) => cs.reduce((s, c) => s + c[i], 0) / Math.max(1, cs.length));
-  let guard = 0;
-  while (stack.length && guard++ < 40000) {
-    const q = stack.pop()!;
-    const A = area(q);
-    if (A < 4) continue;
-    const pos = samplePts(q, 28);
-    const pts = pos.map(([x, y]) => at(p, x, y));
-    const op = pts.filter((c) => c[3] > 128);
-    const alpha = op.length / pts.length;
-    if (alpha === 0 && A < Amax * 4) continue;
-    let v = 0;
-    if (op.length > 1) {
-      const m = meanOf(op);
-      v = op.reduce((s, c) => s + (c[0] - m[0]) ** 2 + (c[1] - m[1]) ** 2 + (c[2] - m[2]) ** 2, 0) / op.length / (255 * 255 * 3);
-    }
-    const mixed = alpha > 0.1 && alpha < 0.9;
-    if (A > Amax || ((v > 0.014 || mixed) && A > Amin)) {
-      // content-aware cut: try several lines through (near) the centre, keep the one that best separates colours
-      // (alpha counts as a colour: shapes against the sky) while keeping both halves a decent size
-      const [cx, cy] = cent(q);
-      let best = { score: -1, nx: 1, ny: 0, c: cx };
-      for (let tr = 0; tr < 9; tr++) {
-        const t = tr < 5 ? Math.PI / 2 + (r() - 0.5) * 1.2 : r() * Math.PI;
-        const nx = Math.cos(t), ny = Math.sin(t);
-        const c = cx * nx + cy * ny + (r() - 0.5) * Math.sqrt(A) * 0.3;
-        const ga: number[][] = [], gb: number[][] = [];
-        pos.forEach(([x, y], i) => { const cc = pts[i]; const e = [cc[0], cc[1], cc[2], cc[3] * 1.5]; (x * nx + y * ny < c ? ga : gb).push(e); });
-        if (ga.length < 5 || gb.length < 5) continue;
-        const ma = [0, 1, 2, 3].map((i) => ga.reduce((s, e) => s + e[i], 0) / ga.length), mb = [0, 1, 2, 3].map((i) => gb.reduce((s, e) => s + e[i], 0) / gb.length);
-        const score = (colDist(ma, mb) + Math.abs(ma[3] - mb[3]) / 380) * Math.min(ga.length, gb.length) / pos.length;
-        if (score > best.score) best = { score, nx, ny, c };
-      }
-      if (best.score < 0) { const t = r() * Math.PI; best = { score: 0, nx: Math.cos(t), ny: Math.sin(t), c: cx * Math.cos(t) + cy * Math.sin(t) }; }
-      const a1 = clip(q, best.nx, best.ny, best.c, 1), a2 = clip(q, best.nx, best.ny, best.c, -1);
-      if (a1.length >= 3) stack.push(a1);
-      if (a2.length >= 3) stack.push(a2);
-      continue;
-    }
-    if (alpha < 0.5) continue;
-    leaves.push({ q, c: meanOf(op) });
-  }
-  // the scene underneath keeps details (windows, doors, faces of houses) readable
-  o.drawImage(src, 0, 0);
-  o.lineJoin = "round";
-  for (const L of leaves) {
-    // pull toward the nearest palette colour, keep the scene readable
-    let best = CUB[0], bd = 1e9;
-    for (const c of CUB) { const d = (c[0] - L.c[0]) ** 2 + (c[1] - L.c[1]) ** 2 * 1.2 + (c[2] - L.c[2]) ** 2; if (d < bd) { bd = d; best = c; } }
-    const col = [0, 1, 2].map((i) => lerp(L.c[i], best[i], 0.45));
-    const [cx, cy] = cent(L.q);
-    const t = r() * Math.PI * 2, R = Math.sqrt(area(L.q));
-    const g = o.createLinearGradient(cx - Math.cos(t) * R / 2, cy - Math.sin(t) * R / 2, cx + Math.cos(t) * R / 2, cy + Math.sin(t) * R / 2);
-    const hi = (f: number) => `rgb(${clamp(col[0] * f, 0, 255) | 0},${clamp(col[1] * f, 0, 255) | 0},${clamp(col[2] * f, 0, 255) | 0})`;
-    if (r() < 0.55) { g.addColorStop(0, hi(1.14)); g.addColorStop(0.5, hi(1.0)); g.addColorStop(1, hi(0.84)); }
-    else { g.addColorStop(0, hi(1.06)); g.addColorStop(0.499, hi(1.06)); g.addColorStop(0.501, hi(0.86)); g.addColorStop(1, hi(0.86)); } // hard tonal split
-    o.fillStyle = g; o.globalAlpha = 0.8;
-    o.beginPath(); L.q.forEach((v, i) => (i ? o.lineTo(v[0], v[1]) : o.moveTo(v[0], v[1]))); o.closePath(); o.fill();
-    o.globalAlpha = 1;
-    o.strokeStyle = "rgba(30,22,18,0.85)"; o.lineWidth = (r() < 0.25 ? 3.6 : 2.0) * k; o.stroke();
-  }
-  return out;
-}
-
 /** called by scenes.ts on every freshly painted static layer */
 export function stylizeLayer(c: HTMLCanvasElement, sceneId: string, layerId: string, k: number, variant: number) {
   const seed = [...(sceneId + layerId)].reduce((s, ch) => s * 31 + ch.charCodeAt(0), 7) & 0xffff;
   if (CUR === "vangogh") return vangogh(c, seed, k, layerId === "sky", variant);
-  if (CUR === "picasso") return picasso(c, seed, k, layerId === "sky");
   return c;
 }
 /** layers that "boil" (repainted variants cycled every few frames, like hand-painted animation) */
@@ -508,7 +361,7 @@ export const boils = (layerId: string) => CUR === "vangogh" && layerId === "sky"
 
 // ---------------------------------------------------------------------------------------------- textures
 let TEX: Record<string, HTMLCanvasElement> = {};
-export function texture(kind: "linen" | "paper") {
+export function texture(kind: "linen") {
   if (TEX[kind]) return TEX[kind];
   const c = canvas(256, 256), x = c.getContext("2d")!;
   const im = x.createImageData(256, 256), r = rng(kind === "linen" ? 61 : 67);

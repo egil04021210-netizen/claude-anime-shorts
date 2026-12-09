@@ -1,8 +1,12 @@
 # Cambios
 
+## 2026-12-08 — v1.3
+- **Se quita el estilo Picasso:** el proyecto queda con anime retro y Van Gogh. Se borran las facetas cubistas, la cara cubista y su paleta.
+- **Subida a YouTube Shorts** (`tools/subir_youtube.py`, o `--subir` en `hacer_video.py`): API oficial con OAuth, privado por defecto, `--programar` en hora de Ecuador, `--para-ninos`/`--no-para-ninos` obligatorio, miniatura opcional y `--canal` para ver estadísticas. Guía en `references/YOUTUBE.md`.
+
 ## 2026-12-08 — v1.2
 - **Van Gogh más pictórico:** pintura por capas con pinceles de tres tamaños (Hertzmann 1998). Trazos curvos largos que siguen los contornos y se cortan donde cambia el color; detalle fino solo donde hace falta. Encima van las rayitas cortas que vibran, característica del estilo.
-- **Subtítulos palabra por palabra** (`--subtitulos`): páginas cortas, palabra activa resaltada con rebote, con un diseño propio para anime, Van Gogh y Picasso.
+- **Subtítulos palabra por palabra** (`--subtitulos`): páginas cortas, palabra activa resaltada con rebote, con un diseño propio para cada estilo.
 - **`hacer_video.py` más robusto:** si falla la voz gratis, reutiliza la narración anterior o sigue sin voz en vez de abortar.
 - La vista previa (`stills.mjs`) acepta `SUBS=1` para ver los subtítulos.
 
