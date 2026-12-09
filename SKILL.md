@@ -1,6 +1,6 @@
 ---
 name: anime-retro-short
-description: Crea cortos verticales de cuentos (~55-75 s, 1080x1920 o 2K) en dos estilos — anime retro pintado a mano de los 80-90 o pintura postimpresionista tipo Van Gogh (pinceladas en remolino, cielos estrellados) — (fondos de gouache, cúmulos con sombras lila, personajes cel con línea marrón fina y una sombra dura, cámara multiplano, grano de película, halación), narración en español con tiempos por palabra, música original de vals pastoral y efectos sintetizados. Todo se dibuja con Canvas2D dentro de Remotion en tu propio PC, sin generadores de video con IA. Usar cuando el usuario pida un video de un cuento "estilo anime retro", "como el del frasco del viento", "anime pintado a mano", un corto animado de una fábula, leyenda o cuento infantil, o diga "usa la skill de anime", "estilo Van Gogh", o pida subir el cuento a YouTube.
+description: Crea cortos verticales de cuentos (~55-75 s, 1080x1920 o 2K) en dos estilos — anime retro pintado a mano de los 80-90 o pintura postimpresionista tipo Van Gogh (pinceladas en remolino, cielos estrellados) — (fondos de gouache, cúmulos con sombras lila, personajes cel con línea marrón fina y una sombra dura, cámara multiplano, grano de película, halación), narración en español con tiempos por palabra, música original de vals pastoral y efectos sintetizados. Todo se dibuja con Canvas2D dentro de Remotion en tu propio PC, sin generadores de video con IA. Usar cuando el usuario pida un video de un cuento "estilo anime retro", "como el del frasco del viento", "anime pintado a mano", un corto animado de una fábula, leyenda o cuento infantil, o diga "usa la skill de anime", "estilo Van Gogh", o pida publicar el cuento en YouTube, Facebook, Instagram o TikTok.
 ---
 
 # Corto de cuento en anime retro o Van Gogh (Canvas2D + Remotion)
@@ -13,6 +13,14 @@ El comando hace voz → tiempos → audio → render → mp4 final en `out/<nomb
 - Para un cuento NUEVO, el trabajo de Claude es preparar `stories/<nombre>/SCRIPT.md` y `src/videos/<nombre>/` (copia de `cuento/` con su `story.ts`, sus escenas y su composición `<Nombre>` en `Root.tsx`). También adapta `audio/music.py` y `audio/sfx.py` a las palabras clave del nuevo guion (`T.W("palabra")`). Después el usuario solo ejecuta el comando.
 - Si la voz gratis falla (sin internet o servicio caído), el comando no se detiene: reutiliza la narración anterior si el guion no cambió, y si no, sigue sin voz con tiempos estimados y lo avisa.
 - `--prueba` renderiza solo 8 fotogramas para revisar el look en ~1 minuto. Úsalo siempre antes del render completo de un cuento nuevo o de un estilo nuevo.
+
+## Publicar en las redes
+`tools/publicar.py <nombre> --para-ninos|--no-para-ninos [--en youtube,facebook,instagram,tiktok] [--programar ...] [--prueba]`, o `--publicar` en `hacer_video.py`:
+- YouTube, el Reel de la Página de Facebook y el Reel de Instagram se publican por API.
+- TikTok queda listo (video + texto + TikTok Studio abierto) para el último clic a mano: su API publica solo en privado sin auditoría.
+- Textos y **crédito al autor** salen de `stories/<nombre>/publicar.json` (`autor`, `obra`, `fuente`, `permiso`, `hashtags`).
+- En adaptaciones de autores con derechos vigentes (vida + 70 años en Ecuador), Claude pide la autorización escrita antes de preparar la publicación.
+- Guía completa en `references/PUBLICAR.md`.
 
 ## YouTube
 `tools/subir_youtube.py` sube el mp4 final con la API oficial: título y descripción salen del guion; por defecto en privado; `--programar` fija la hora de publicación; `--canal` muestra estadísticas. Configuración y límites en `references/YOUTUBE.md`.

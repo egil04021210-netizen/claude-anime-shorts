@@ -21,7 +21,7 @@ python tools/hacer_video.py cuento                    # estilo del cuento (anime
 python tools/hacer_video.py cuento --estilo vangogh
 python tools/hacer_video.py cuento --estilo vangogh --2k --subtitulos
 python tools/hacer_video.py cuento --estilo vangogh --prueba   # solo 8 fotos para revisar el look
-python tools/hacer_video.py cuento --subir privado --para-ninos  # y lo sube a YouTube (ver references/YOUTUBE.md)
+python tools/hacer_video.py cuento --publicar youtube,facebook,instagram,tiktok --para-ninos  # y lo publica (references/PUBLICAR.md)
 ```
 Hace la voz narrada, los tiempos, la música, los efectos, el render y el mp4 final (`proyecto/out/cuento/cuento_<estilo>.mp4`). Opciones: `--subtitulos` (palabra por palabra, con un diseño para cada estilo), `--voz es-EC-LuisNeural`, `--velocidad -12%`, `--mi-voz` (tu grabación en `stories/cuento/voice.wav`), `--reusar-voz`, `--sin-voz`, `--subtitulos`, `--hilos 2`.
 
@@ -34,6 +34,7 @@ Hace la voz narrada, los tiempos, la música, los efectos, el render y el mp4 fi
 | `proyecto/tools/` | Voz TTS con tiempos por palabra, tiempos con Whisper para voz propia, `timing.py`, mux |
 | `proyecto/scripts/` | Fotogramas fijos, hojas comparativas, QA fotograma a fotograma |
 | `proyecto/stories/cuento/` | Guion, `words.json` y (cuando la generes) la voz |
+| `references/PUBLICAR.md` | Publicar en YouTube, Facebook, Instagram y TikTok: qué es automático, configuración y límites |
 | `references/YOUTUBE.md` | Subir a YouTube Shorts: configuración de una sola vez, uso y límites |
 | `references/STYLE_BIBLE.md` | La fórmula de guion y de imagen del anime retro, con números |
 | `references/reports/` | Color, fondos, personajes, movimiento, post, sonido y estilos: valores y recetas |

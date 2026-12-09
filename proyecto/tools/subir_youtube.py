@@ -85,22 +85,13 @@ def channel_report():
 
 
 def metadata():
-    lines = [l.strip() for l in open(f"stories/{name}/SCRIPT.md", encoding="utf-8")]
-    head = next((l for l in lines if l.startswith("# ")), f"# {name}")
-    title_base = re.sub(r"\s+[—-]\s+guion.*$", "", head[2:]).strip()
-    story = [l for l in lines if l and not l.startswith(("#", "<!--", "Formato", "Historia", "Ritmo"))]
-    meta_path = Path(f"stories/{name}/youtube.json")  # optional overrides: title, description, tags
-    meta = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {}
-    title = opt("--titulo") or meta.get("title") or f"{title_base} | Cuento animado #Shorts"
-    hook = story[0] if story else ""
-    description = meta.get("description") or (
-        f"{hook}\n\n"
-        + " ".join(story[1:]) + "\n\n"
-        "Un cuento corto original, animado con código: fondos pintados, música y efectos hechos para este video.\n"
-        "Narración con voz sintética.\n\n#cuentos #cuentoscortos #animacion #shorts")
-    tags = meta.get("tags") or ["cuentos", "cuentos cortos", "cuento animado", "animación", "cuentos para dormir",
-                                "historias", "cuento en español", "shorts", title_base]
-    return title[:100], description[:4900], tags
+    sys.path.insert(0, str(ROOT / "tools"))
+    from textos import textos
+    T = textos(name)
+    legacy = Path(f"stories/{name}/youtube.json")  # older per-story overrides: title, description, tags
+    meta = json.loads(legacy.read_text(encoding="utf-8")) if legacy.exists() else {}
+    title = opt("--titulo") or meta.get("title") or T["title"]
+    return title[:100], (meta.get("description") or T["yt_description"])[:4900], meta.get("tags") or T["yt_tags"]
 
 
 def pick_video():

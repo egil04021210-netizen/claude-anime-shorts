@@ -16,7 +16,9 @@
 #   --subtitulos          burn in subtitles
 #   --prueba              only 8 preview stills (fast check of the look), no video
 #   --hilos N             render tabs (default 3; lower it if a render times out)
-#   --subir [privado|oculto|publico]   upload the result to YouTube afterwards (tools/subir_youtube.py, needs
+#   --publicar [youtube,facebook,instagram,tiktok]   publish everywhere afterwards (tools/publicar.py; asks
+#                         once; needs --para-ninos / --no-para-ninos for YouTube; --programar schedules)
+#   --subir [privado|oculto|publico]   only YouTube, afterwards (tools/subir_youtube.py, needs
 #                         --para-ninos or --no-para-ninos; --programar "AAAA-MM-DD HH:MM" schedules it)
 # The result: out/<nombre>/<nombre>_<estilo>.mp4 (and it opens when done, on Windows).
 import json, os, shutil, subprocess, sys, time, zipfile
@@ -29,7 +31,7 @@ def opt(f, d=None):
     i = args.index(f) + 1 if f in args else -1
     return args[i] if 0 < i < len(args) and not args[i].startswith("--") else d
 
-VALUED = ("--estilo", "--voz", "--velocidad", "--hilos", "--subir", "--programar")
+VALUED = ("--estilo", "--voz", "--velocidad", "--hilos", "--subir", "--programar", "--publicar")
 pos = [a for i, a in enumerate(args) if not a.startswith("--") and (i == 0 or args[i - 1] not in VALUED)]
 name = pos[0] if pos else "cuento"
 story, video = f"stories/{name}", f"src/videos/{name}"
@@ -158,7 +160,14 @@ step(6, "uniendo imagen y sonido")
 final = f"{out}/{name}_{style}{'_2K' if flag('--2k') else ''}.mp4"
 run([PY, "tools/mux.py", silent, "audio/out/mix.wav", final])
 print(f"\n*** LISTO en {(time.time() - T0) / 60:.1f} min: {final}")
-if flag("--subir"):
+if flag("--publicar"):
+    step(7, "publicando en las redes")
+    pub = [PY, "tools/publicar.py", name, "--video", final, "--en", opt("--publicar", "youtube,facebook,instagram,tiktok")]
+    pub += [f for f in ("--para-ninos", "--no-para-ninos") if flag(f)]
+    if opt("--programar"):
+        pub += ["--programar", opt("--programar")]
+    run(pub, check=False)
+elif flag("--subir"):
     step(7, "subiendo a YouTube")
     up = [PY, "tools/subir_youtube.py", name, "--video", final, "--privacidad", opt("--subir", "privado")]
     up += [f for f in ("--para-ninos", "--no-para-ninos") if flag(f)]

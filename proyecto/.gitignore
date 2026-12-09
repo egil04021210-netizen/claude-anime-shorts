@@ -9,3 +9,4 @@ stories/*/voice.mp3
 # credenciales de YouTube: viven en ~/.claude-anime-shorts/youtube, nunca en el repositorio
 client_secret*.json
 token.json
+meta.json
