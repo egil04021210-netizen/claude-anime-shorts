@@ -4,3 +4,4 @@ proyecto/audio/out/
 __pycache__/
 ejemplo/*.mp4
 proyecto/stories/*/voice.wav
+ffmpeg/
