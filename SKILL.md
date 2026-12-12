@@ -28,7 +28,7 @@ El comando hace voz → tiempos → audio → render → mp4 final en `out/<nomb
   - `wind`.
   - `chars`: lista de personajes, cada uno con `rect`, `extra`, `core`, `breathe`, `sway`, `sob`, `still`, `eyes` (`[x, y, ancho, alto]` de cada ojo), `tears` (`[x0, y0, x1, y1]`), `hair`, `jitter` y `path` (`[dx, dy, escala]`).
 - Antes de renderizar todo, mide los ojos en recortes ampliados (una cuadrícula a ojo falla por varios puntos) y revisa las máscaras.
-- Prohibido pedir a la IA que genere video: gasta los créditos del usuario y el movimiento lo hacemos nosotros.
+- No generes video con IA (Veo, etc.) sin permiso explícito del usuario: gasta sus créditos, y el movimiento lo hace `animar.py`.
 - Nunca pidas el estilo de un estudio concreto (p. ej. Ghibli): describe la época y la técnica.
 - Ejemplo completo: `stories/huerfanito/ilustrado/`.
 
