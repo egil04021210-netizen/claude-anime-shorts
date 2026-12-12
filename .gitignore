@@ -5,3 +5,6 @@ __pycache__/
 ejemplo/*.mp4
 proyecto/stories/*/voice.wav
 ffmpeg/
+
+# clips de video generados por IA (pesados; viven solo en el PC)
+proyecto/stories/*/ilustrado/videos_gemini/
