@@ -1,0 +1,18 @@
+{
+  "nota": "Modo ilustrado: una imagen pintada por plano (generadas con Gemini a partir de personajes.jpg). x, y = punto de la imagen en el centro del cuadro (0..1); z = zoom (1 = la imagen llena el cuadro). Cada clave va en 'u' (fracción del plano) o en 'w' (palabra del guion, '#n' = n-ésima vez) con 'off' en fotogramas.",
+  "shots": [
+    {"img": "01.jpg", "fx": ["motes"], "keys": [{"u": 0, "x": 0.5, "y": 0.28, "z": 1.35}, {"u": 0.85, "x": 0.38, "y": 0.68, "z": 1.35}]},
+    {"img": "02.jpg", "fx": ["motes"], "xfade": 14, "keys": [{"u": 0, "x": 0.32, "y": 0.7, "z": 1.6}, {"u": 1, "x": 0.72, "y": 0.62, "z": 1.55}]},
+    {"img": "03.jpg", "xfade": 12, "keys": [{"u": 0, "x": 0.36, "y": 0.47, "z": 1.7}, {"w": "voy", "off": -8, "x": 0.38, "y": 0.45, "z": 1.75}, {"w": "voy", "off": 22, "x": 0.56, "y": 0.4, "z": 1.7}, {"u": 1, "x": 0.5, "y": 0.42, "z": 1.5}]},
+    {"img": "04.jpg", "fx": ["motes"], "xfade": 16, "keys": [{"u": 0, "x": 0.38, "y": 0.72, "z": 1.9}, {"u": 1, "x": 0.45, "y": 0.58, "z": 1.15}]},
+    {"img": "05.jpg", "fx": ["motes"], "xfade": 18, "keys": [{"u": 0, "x": 0.5, "y": 0.52, "z": 1.05}, {"u": 1, "x": 0.5, "y": 0.5, "z": 1.25}],
+     "cut": {"w": "ojos", "off": -6, "img": "06.jpg", "xfade": 8, "keys": [{"u": 0, "x": 0.5, "y": 0.45, "z": 1.0}, {"u": 1, "x": 0.5, "y": 0.42, "z": 1.18}]}},
+    {"img": "07.jpg", "fx": ["motes"], "xfade": 16, "keys": [{"u": 0, "x": 0.3, "y": 0.82, "z": 1.9}, {"w": "cielo", "off": 10, "x": 0.3, "y": 0.8, "z": 1.7}, {"w": "vuelve", "x": 0.5, "y": 0.45, "z": 1.1}, {"u": 1, "x": 0.5, "y": 0.32, "z": 1.05}]},
+    {"img": "08.jpg", "fx": ["motes"], "xfade": 18, "keys": [{"u": 0, "x": 0.55, "y": 0.45, "z": 1.25}, {"w": "corona", "off": -8, "x": 0.45, "y": 0.55, "z": 1.3}, {"w": "blancas", "off": 10, "x": 0.4, "y": 0.68, "z": 2.0}, {"u": 1, "x": 0.4, "y": 0.68, "z": 2.1}]},
+    {"img": "09.jpg", "fx": ["motes"], "xfade": 14, "keys": [{"u": 0, "x": 0.6, "y": 0.45, "z": 1.3}, {"w": "tumba", "x": 0.45, "y": 0.6, "z": 1.35}, {"w": "existia", "off": 10, "x": 0.44, "y": 0.4, "z": 2.1}, {"u": 1, "x": 0.44, "y": 0.4, "z": 2.2}]},
+    {"img": "10.jpg", "fx": ["motes", "glow"], "xfade": 20, "kick": {"w": "rodillas"}, "keys": [{"u": 0, "x": 0.4, "y": 0.8, "z": 2.0}, {"w": "rodillas", "off": 10, "x": 0.42, "y": 0.72, "z": 1.7}, {"u": 1, "x": 0.5, "y": 0.5, "z": 1.0}]},
+    {"img": "11.jpg", "fx": ["stars"], "xfade": 26, "keys": [{"u": 0, "x": 0.5, "y": 0.2, "z": 1.5}, {"w": "titilaban", "off": 20, "x": 0.5, "y": 0.25, "z": 1.45}, {"w": "rostro", "x": 0.58, "y": 0.52, "z": 1.5}, {"u": 1, "x": 0.58, "y": 0.5, "z": 1.65}]},
+    {"img": "12.jpg", "fx": ["mist"], "xfade": 36, "keys": [{"u": 0, "x": 0.5, "y": 0.55, "z": 1.05}, {"w": "cabello", "x": 0.42, "y": 0.6, "z": 1.3}, {"w": "blanco", "off": 20, "x": 0.4, "y": 0.58, "z": 1.75}, {"u": 1, "x": 0.4, "y": 0.58, "z": 1.85}]},
+    {"img": "13.jpg", "fx": ["mist", "petals", "glow"], "xfade": 14, "fadeOut": 60, "keys": [{"u": 0, "x": 0.5, "y": 0.86, "z": 1.7}, {"u": 0.45, "x": 0.5, "y": 0.7, "z": 1.4}, {"u": 1, "x": 0.55, "y": 0.4, "z": 1.05}]}
+  ]
+}

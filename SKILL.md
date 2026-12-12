@@ -14,6 +14,15 @@ El comando hace voz → tiempos → audio → render → mp4 final en `out/<nomb
 - Si la voz gratis falla (sin internet o servicio caído), el comando no se detiene: reutiliza la narración anterior si el guion no cambió, y si no, sigue sin voz con tiempos estimados y lo avisa.
 - `--prueba` renderiza solo 8 fotogramas para revisar el look en ~1 minuto. Úsalo siempre antes del render completo de un cuento nuevo o de un estilo nuevo.
 
+## Modo ilustrado (imágenes pintadas por IA)
+- Si existe `stories/<nombre>/ilustrado/plan.json`, el comando anima esas imágenes con `tools/render_ilustrado.py` en lugar de dibujar con código. `--dibujado` fuerza el motor de código.
+- Para hacer las imágenes, usa una sola conversación de Gemini:
+  1. Primero una hoja de personajes; después una escena vertical 9:16 por plano, siempre con «mismo estilo y personajes».
+  2. Descárgalas en tamaño completo.
+  3. En `plan.json` pon por plano la imagen, las claves de cámara (`x`, `y` y `z`, con `u` o `w`+`off` para anclarlas a una palabra), los `fx` (`motes`, `stars`, `mist`, `petals`, `glow`), `xfade`, `cut` (un segundo dibujo dentro del plano), `kick` y `fadeOut`.
+- Nunca pidas el estilo de un estudio concreto (p. ej. Ghibli): describe la época y la técnica.
+- Ejemplo completo: `stories/huerfanito/ilustrado/`.
+
 ## Publicar en las redes
 `tools/publicar.py <nombre> --para-ninos|--no-para-ninos [--en youtube,facebook,instagram,tiktok] [--programar ...] [--prueba]`, o `--publicar` en `hacer_video.py`:
 - YouTube, el Reel de la Página de Facebook y el Reel de Instagram se publican por API.

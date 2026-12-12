@@ -16,6 +16,8 @@
 #   --subtitulos          burn in subtitles
 #   --prueba              only 8 preview stills (fast check of the look), no video
 #   --hilos N             render tabs (default 3; lower it if a render times out)
+#   --dibujado            if the story has stories/<nombre>/ilustrado/plan.json (painted images), draw it with the
+#                         code engine anyway (by default the painted, "ilustrado" version is used)
 #   --publicar [youtube,facebook,instagram,tiktok]   publish everywhere afterwards (tools/publicar.py; asks
 #                         once; needs --para-ninos / --no-para-ninos for YouTube; --programar schedules)
 #   --subir [privado|oculto|publico]   only YouTube, afterwards (tools/subir_youtube.py, needs
@@ -67,7 +69,10 @@ if not os.path.isdir(story) or not os.path.isdir(video):
 src = open(f"{video}/story.ts", encoding="utf-8").read()
 default_style = (src.split('export const STYLE: StyleName = "')[1].split('"')[0]) if 'export const STYLE: StyleName = "' in src else "anime"
 style = opt("--estilo", default_style)
-if style not in ("anime", "vangogh"):
+ILU = os.path.exists(f"{story}/ilustrado/plan.json") and not flag("--dibujado")  # painted images (tools/render_ilustrado.py)
+if ILU:
+    style = "ilustrado"
+if style not in ("anime", "vangogh", "ilustrado"):
     sys.exit("--estilo debe ser anime o vangogh")
 props = {"style": style, "subs": flag("--subtitulos")}
 
@@ -106,7 +111,7 @@ else:
 # 3. Remotion's Chrome (works round the unzip hang with new Node versions) -------------------------------
 base = os.path.join("node_modules", ".remotion", "chrome-headless-shell")
 exe = os.path.join(base, "win64", "chrome-headless-shell-win64", "chrome-headless-shell.exe") if WIN else None
-if WIN and not os.environ.get("CHROME") and not os.path.exists(exe):
+if not ILU and WIN and not os.environ.get("CHROME") and not os.path.exists(exe):
     step(3, "preparando el Chrome de Remotion (solo la primera vez)")
     zp = os.path.join(base, "chrome-headless-shell-win64.zip")
     p = subprocess.Popen([NPX, "remotion", "browser", "ensure"])
@@ -131,10 +136,13 @@ if flag("--prueba"):
     step(4, f"8 fotogramas de prueba en estilo {style}")
     total = json.load(open(f"{video}/timing.json", encoding="utf-8"))["total"]
     frames = ",".join(str(int(total * f)) for f in (0.04, 0.2, 0.33, 0.45, 0.55, 0.68, 0.82, 0.95))
-    run(["node", "scripts/stills.mjs", f"{out}/{style}_", frames, "0.5", comp], env={"STYLE": style})
+    if ILU:
+        run([PY, "tools/render_ilustrado.py", name, "--fotos", frames])
+    else:
+        run(["node", "scripts/stills.mjs", f"{out}/{style}_", frames, "0.5", comp], env={"STYLE": style})
     if os.path.exists(f"{story}/voice_desactivada.wav"):
         os.replace(f"{story}/voice_desactivada.wav", f"{story}/voice.wav")
-    print(f"\nListo: fotogramas en {out}/{style}_*.jpg")
+    print(f"\nListo: fotogramas en {out}/{'ilustrado' if ILU else style}_*.jpg")
     if WIN: os.startfile(os.path.abspath(out))
     sys.exit(0)
 
@@ -150,10 +158,13 @@ silent = f"{out}/video_noaudio.mp4"
 # props go in a file: JSON quotes do not survive Windows' npx.cmd / cmd.exe
 props_file = f"{out}/props.json"
 json.dump(props, open(props_file, "w"))
-run([NPX, "remotion", "render", "src/index.ts", comp, silent, "--codec", "h264", "--crf", "16" if flag("--2k") else "18",
-     "--concurrency", opt("--hilos", "3"), "--timeout", "180000", f"--props={props_file}"]
-    + ([f"--browser-executable={os.environ['CHROME']}"] if os.environ.get("CHROME") else [])
-    + ([f"--gl={os.environ['GL']}"] if os.environ.get("GL") else []))
+if ILU:
+    run([PY, "tools/render_ilustrado.py", name] + (["--2k"] if flag("--2k") else []))
+else:
+    run([NPX, "remotion", "render", "src/index.ts", comp, silent, "--codec", "h264", "--crf", "16" if flag("--2k") else "18",
+         "--concurrency", opt("--hilos", "3"), "--timeout", "180000", f"--props={props_file}"]
+        + ([f"--browser-executable={os.environ['CHROME']}"] if os.environ.get("CHROME") else [])
+        + ([f"--gl={os.environ['GL']}"] if os.environ.get("GL") else []))
 
 # 6. final mp4 --------------------------------------------------------------------------------------------
 step(6, "uniendo imagen y sonido")

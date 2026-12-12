@@ -18,7 +18,8 @@ Ejemplo incluido: **El frasco del viento** (63 s, 11 planos), en `proyecto/`, co
 ```
 cd proyecto
 python tools/hacer_video.py cuento                    # estilo del cuento (anime)
-python tools/hacer_video.py huerfanito                # «El huerfanito» de Pablo Palacio (anime)
+python tools/hacer_video.py huerfanito                # «El huerfanito» de Pablo Palacio (versión ilustrada con Gemini)
+python tools/hacer_video.py huerfanito --dibujado     # la misma historia dibujada con código
 python tools/hacer_video.py cuento --estilo vangogh
 python tools/hacer_video.py cuento --estilo vangogh --2k --subtitulos
 python tools/hacer_video.py cuento --estilo vangogh --prueba   # solo 8 fotos para revisar el look

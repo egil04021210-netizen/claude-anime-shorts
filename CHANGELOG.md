@@ -1,5 +1,9 @@
 # Cambios
 
+## 2026-12-12 — v1.6
+- **Modo ilustrado:** un cuento puede usar imágenes pintadas (por ejemplo, con Gemini) en lugar de los dibujos hechos con código. `stories/<nombre>/ilustrado/` guarda las imágenes y `plan.json`, donde va la cámara de cada plano, los fundidos y los efectos: polvo de luz, estrellas que titilan, neblina, pétalos y resplandor. `tools/render_ilustrado.py` lo anima con los mismos tiempos de la narración. `hacer_video.py` usa este modo solo si encuentra `plan.json`; con `--dibujado` vuelve al motor de código.
+- «El huerfanito» tiene su versión ilustrada: 13 escenas y una hoja de personajes, con los prompts en `PROMPTS.md`.
+
 ## 2026-12-11 — v1.5
 - **Primer cuento ecuatoriano: «El huerfanito» de Pablo Palacio** (Loja, dominio público). `python tools/hacer_video.py huerfanito`.
   - Personajes nuevos: Juanito a los tres años, Juanito a los quince (con su corona de rosas blancas) y su madre, con poncho, chalina y anaco.
