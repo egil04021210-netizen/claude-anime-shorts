@@ -1,5 +1,13 @@
 # Cambios
 
+## 2026-12-11 — v1.5
+- **Primer cuento ecuatoriano: «El huerfanito» de Pablo Palacio** (Loja, dominio público). `python tools/hacer_video.py huerfanito`.
+  - Personajes nuevos: Juanito a los tres años, Juanito a los quince (con su corona de rosas blancas) y su madre, con poncho, chalina y anaco.
+  - Escenarios nuevos: la casita de campo en un valle andino con chacras y eucaliptos, el sendero, la loma y el cementerio con la vieja iglesia, cruces y cipreses.
+  - Dos luces nuevas: `ocaso` (cielo rojo) y `alba` (amanecer con neblina).
+  - Música original en re menor, con campana de iglesia, grillos y perros a lo lejos (`audio/sonido_huerfanito.py`).
+- **Varios cuentos en el mismo proyecto:** cada cuento tiene su carpeta `src/videos/<nombre>/` y usa el motor de `src/videos/cuento/` sin copiarlo; `mix.py` usa `audio/sonido_<nombre>.py` si existe.
+
 ## 2026-12-08 — v1.4
 - **Publicar en todas las redes con un comando:** `tools/publicar.py`, o `--publicar` en `hacer_video.py`.
   - YouTube Shorts, el Reel de la Página de Facebook y el Reel de Instagram se publican por API, con el video subido directo desde el PC.

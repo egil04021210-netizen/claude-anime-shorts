@@ -9,7 +9,13 @@ import numpy as np
 from scipy import ndimage
 from dsp import SR, ns, st, dbg, read_wav, write_wav, integrated, true_peak, lra, fades
 import timeline as T
-import music, sfx
+import importlib, music, sfx
+
+# a story can bring its own score + effects: audio/sonido_<story>.py with build_music() and build_sfx()
+try:
+    STORY_SOUND = importlib.import_module(f"sonido_{T.NAME}")
+except ModuleNotFoundError:
+    STORY_SOUND = None
 
 OUT = os.path.join(T.HERE, "out")
 VOICE = os.path.join(T.ROOT, "stories", T.NAME, "voice.wav")
@@ -65,8 +71,13 @@ def limiter(x, ceil_db=CEIL, rel=0.08):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    log("score"); m = fit(music.render(music.build()))
-    log("sfx"); sf = fit(sum(sfx.build().values()))
+    if STORY_SOUND:
+        log(f"score + sfx from sonido_{T.NAME}.py")
+        m = fit(music.render(STORY_SOUND.build_music()))
+        sf = fit(sum(STORY_SOUND.build_sfx().values()))
+    else:
+        log("score"); m = fit(music.render(music.build()))
+        log("sfx"); sf = fit(sum(sfx.build().values()))
     v = load_voice()
     if v is not None:
         vl = integrated(v)

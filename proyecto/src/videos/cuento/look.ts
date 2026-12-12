@@ -3,7 +3,7 @@
 // Values follow references/STYLE_BIBLE.md (hand-painted 80s-90s TV/film anime backgrounds: gouache skies, cumulus
 // with lilac shadows, deep sap greens, warm cream highlights, never neon, never pure black).
 
-export type LightName = "day" | "tarde" | "golden" | "night";
+export type LightName = "day" | "tarde" | "golden" | "night" | "ocaso" | "alba";
 
 export type Look = {
   skyTop: string; skyMid: string; skyHorizon: string;
@@ -87,5 +87,37 @@ export const LOOKS: Record<LightName, Look> = {
     line: "#1f1a2e",
     sun: { x: 0.78, y: 0.12, color: "#f4f2dc", glow: 0.3 }, // the moon
     grade: { lift: "#0a1030", gain: "#e8eeff", sat: 0.96, vignette: 0.38, halation: 0.3 },
+  },
+  ocaso: { // the sun gone under: red sky, the land in deep violet (El huerfanito: "el sol teñía de rojo la vieja iglesia")
+    skyTop: "#2c2a6a", skyMid: "#b0485a", skyHorizon: "#f2774a",
+    cloudLit: "#ff9a6a", cloudMid: "#c8586a", cloudShade: "#4e3a72", cloudRim: "#ffc890",
+    far: "#5a3a6e", farShade: "#3e2a5a", haze: "#d4686a",
+    hillLit: "#7a5a5a", hillMid: "#563e58", hillShade: "#2e2444",
+    leafLit: "#6a4a52", leafMid: "#44324c", leafShade: "#2a2240", leafDeep: "#1a1630",
+    trunk: "#4a3040", trunkShade: "#2a1c34",
+    ground: "#9a5a5a", groundShade: "#5a3a52",
+    wall: "#e88a6a", wallShade: "#6a3a62", roof: "#a8403e", roofShade: "#4a2440", wood: "#6a3a40",
+    window: "#ffb060",
+    water: "#c86a6a",
+    celShadow: "#7a5a9a", celLight: "#ffb890", rim: "#ff9a6a",
+    line: "#2a1626",
+    sun: { x: 0.2, y: 0.5, color: "#ffb070", glow: 0.6 },
+    grade: { lift: "#2a1030", gain: "#ffe0cc", sat: 1.06, vignette: 0.36, halation: 0.36 },
+  },
+  alba: { // first light: pale rose horizon, cold blue land, mist
+    skyTop: "#5a72a8", skyMid: "#a8b6d6", skyHorizon: "#f6d6cc",
+    cloudLit: "#fbe6e0", cloudMid: "#d6d0e0", cloudShade: "#8e94b8", cloudRim: "#ffffff",
+    far: "#8a96c0", farShade: "#6e7aa8", haze: "#e6e2ec",
+    hillLit: "#8aa88a", hillMid: "#5e8478", hillShade: "#3a5a62",
+    leafLit: "#7a9a84", leafMid: "#4e7468", leafShade: "#2e4e56", leafDeep: "#1e3444",
+    trunk: "#5e5260", trunkShade: "#3a3448",
+    ground: "#c8b8b0", groundShade: "#8a8098",
+    wall: "#eee6e6", wallShade: "#a6a6c0", roof: "#b26a62", roofShade: "#6a4a5e", wood: "#7a6468",
+    window: "#8a9ac0",
+    water: "#a6b8d8",
+    celShadow: "#a8acd0", celLight: "#fff0ec", rim: "#ffe8e0",
+    line: "#2e2834",
+    sun: { x: 0.75, y: 0.44, color: "#fff2e6", glow: 0.4 },
+    grade: { lift: "#1a2038", gain: "#fff4f0", sat: 0.92, vignette: 0.3, halation: 0.3 },
   },
 };

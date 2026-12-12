@@ -18,6 +18,7 @@ Ejemplo incluido: **El frasco del viento** (63 s, 11 planos), en `proyecto/`, co
 ```
 cd proyecto
 python tools/hacer_video.py cuento                    # estilo del cuento (anime)
+python tools/hacer_video.py huerfanito                # «El huerfanito» de Pablo Palacio (anime)
 python tools/hacer_video.py cuento --estilo vangogh
 python tools/hacer_video.py cuento --estilo vangogh --2k --subtitulos
 python tools/hacer_video.py cuento --estilo vangogh --prueba   # solo 8 fotos para revisar el look
@@ -29,7 +30,8 @@ Hace la voz narrada, los tiempos, la música, los efectos, el render y el mp4 fi
 | Ruta | Qué es |
 |---|---|
 | `SKILL.md` | La skill: el pipeline completo, las reglas, los valores del look y las trampas ya resueltas |
-| `proyecto/src/videos/cuento/` | El código del cuento de ejemplo: escenas, pintores de fondos, personajes cel, cámara, efectos, post |
+| `proyecto/src/videos/cuento/` | El motor y el cuento de ejemplo: escenas, pintores de fondos, personajes cel, cámara, efectos, post |
+| `proyecto/src/videos/huerfanito/` | «El huerfanito» de Pablo Palacio: sus planos, escenarios y personajes (usa el motor de `cuento/`) |
 | `proyecto/audio/` | Partitura original (vals), efectos sintetizados, mezcla a -14 LUFS |
 | `proyecto/tools/` | Voz TTS con tiempos por palabra, tiempos con Whisper para voz propia, `timing.py`, mux |
 | `proyecto/scripts/` | Fotogramas fijos, hojas comparativas, QA fotograma a fotograma |
