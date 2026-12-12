@@ -75,6 +75,20 @@ def cam(keys, lf, a, b):
 
 
 CACHE = {}
+ANIM = {}
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+from animar import Animada
+
+
+def pic(fn, f, lf, n):
+    """the picture fn animated at global frame f (layers: sky, wind, characters)"""
+    if fn not in ANIM:
+        if len(ANIM) > 3:
+            ANIM.pop(next(iter(ANIM)))
+        spec = PLAN.get("anim", {}).get(fn)
+        ANIM[fn] = Animada(f"{D}/{fn}", spec, f"out/{name}/cache_animacion") if spec else None
+    A = ANIM[fn]
+    return A.frame(f / FPS, lf, n) if A else img(fn)
 
 
 def img(fn):
@@ -127,10 +141,10 @@ def shot_frame(i, f):
         if 0 <= d < 10:
             amp = 12 * K * (1 - d / 10)
             shake = (amp * np.sin(d * 2.3), amp * np.cos(d * 3.1))
-    out = view(img(fn), *cam(keys, lf, a, b), shake).astype(np.float32)
+    out = view(pic(fn, f, lf, b - a), *cam(keys, lf, a, b), shake).astype(np.float32)
     if prev and lf < xf:  # dissolve of an internal cut
         pf, pk, pa, pb = prev
-        old = view(img(pf), *cam(pk, f - pa, pa, pb)).astype(np.float32)
+        old = view(pic(pf, f, f - pa, pb - pa), *cam(pk, f - pa, pa, pb)).astype(np.float32)
         u = (lf + 1) / (xf + 1); out = old * (1 - u) + out * u
     return out
 
@@ -211,12 +225,16 @@ if FOTOS:
 
 os.makedirs(f"out/{name}", exist_ok=True)
 dst = f"out/{name}/video_noaudio.mp4"
+FRAMES = range(TOTAL)
+if "--tramos" in args:  # only some frame ranges, e.g. --tramos 300-420,900-960 (a quick moving preview)
+    FRAMES = [f for r in args[args.index("--tramos") + 1].split(",") for f in range(int(r.split("-")[0]), int(r.split("-")[1]))]
+    dst = f"out/{name}/tramos.mp4"
 p = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
                       "-c:v", "libx264", "-preset", "veryfast", "-crf", "19" if K > 1 else "20", "-pix_fmt", "yuv420p", dst], stdin=subprocess.PIPE)
-for f in range(TOTAL):
+for i, f in enumerate(FRAMES):
     p.stdin.write(frame(f).tobytes())
-    if f % 150 == 0:
-        print(f"   {f}/{TOTAL} fotogramas", flush=True)
+    if i % 150 == 0:
+        print(f"   {i}/{len(FRAMES)} fotogramas", flush=True)
 p.stdin.close()
 if p.wait():
     sys.exit("ffmpeg falló")

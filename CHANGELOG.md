@@ -1,5 +1,13 @@
 # Cambios
 
+## 2026-12-12 — v1.7
+- **Animación por capas en el modo ilustrado (`tools/animar.py`), hecha con código y sin IA.** Cada imagen pintada se separa en cielo, personajes y fondo:
+  - el cielo se desliza detrás de montañas, iglesias y cipreses, como nubes de verdad;
+  - la hierba y los árboles se mecen con ráfagas de viento;
+  - los personajes respiran, se balancean, parpadean, lloran (lágrimas que caen), sollozan, tiemblan, mueven el cabello con el viento o caminan (el caballo que se aleja).
+- La anotación de cada imagen va en `plan.json` → `anim`. Los cálculos pesados se guardan en caché en `out/<nombre>/cache_animacion`.
+- `render_ilustrado.py --tramos 300-420,900-960` renderiza solo unos tramos, para revisar el movimiento rápido.
+
 ## 2026-12-12 — v1.6
 - **Modo ilustrado:** un cuento puede usar imágenes pintadas (por ejemplo, con Gemini) en lugar de los dibujos hechos con código. `stories/<nombre>/ilustrado/` guarda las imágenes y `plan.json`, donde va la cámara de cada plano, los fundidos y los efectos: polvo de luz, estrellas que titilan, neblina, pétalos y resplandor. `tools/render_ilustrado.py` lo anima con los mismos tiempos de la narración. `hacer_video.py` usa este modo solo si encuentra `plan.json`; con `--dibujado` vuelve al motor de código.
 - «El huerfanito» tiene su versión ilustrada: 13 escenas y una hoja de personajes, con los prompts en `PROMPTS.md`.
