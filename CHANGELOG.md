@@ -1,5 +1,11 @@
 # Cambios
 
+## 2026-12-12 — v1.9
+- **Fábrica de personajes (`proyecto/src/personajes`).** Los personajes ya no se dibujan a mano en cada cuento: se describen (edad, sexo, pelo, ropa) y la fábrica los arma con proporciones según la edad, ojos grandes estilo anime, pelo por mechones y brazos que llegan a donde se les pide (las manos van a un punto, el codo se calcula solo).
+- Ropa andina lista: poncho con franja, chalina, anaco, camisa, pantalón, alpargatas o descalzo. Poses: de pie, caminando, de rodillas y sentado; gestos: triste, llora, ojos cerrados, perdido, tierno, sonrisa, sorpresa.
+- «El huerfanito» usa la fábrica para Juanito (3 y 15 años) y su madre.
+- Banco de pruebas: `ENTRY=src/sandboxes/fabrica/index.tsx`, composición `Fabrica`.
+
 ## 2026-12-12 — v1.8
 - **Vuelta a todo con código.** Se quitaron el modo ilustrado y las imágenes de Gemini (v1.6–v1.7). «El huerfanito» se hace otra vez con el motor de dibujo.
 

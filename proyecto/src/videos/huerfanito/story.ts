@@ -6,7 +6,27 @@ import { LightName } from "../cuento/look";
 import { getLook, StyleName } from "../cuento/style";
 import { Env } from "../cuento/scenes";
 import { clamp, smooth, lerp, rng } from "../cuento/rand";
-import { drawPerson, PPose, Who, wreath, rose } from "./people";
+import { PPose, Who, wreath, rose } from "./people";
+import { personaje, dibujar, Pose, Gesto } from "../../personajes";
+
+// el reparto, descrito con la fábrica de personajes (src/personajes)
+const PONCHO = { camisa: "#f7f1e3", poncho: "#b8343a", ponchoFranja: "#e8b64a" };
+const REPARTO: Record<Who, ReturnType<typeof personaje>> = {
+  nino: personaje({ nombre: "Juanito (3 años)", edad: 3, sexo: "h", pelo: { estilo: "corto" }, ropa: { ...PONCHO, pantalon: "#4b3b3a", calzado: "descalzo" } }),
+  joven: personaje({ nombre: "Juanito (15 años)", edad: 15, sexo: "h", pelo: { estilo: "corto" }, ropa: { ...PONCHO, pantalon: "#45383a", calzado: "alpargatas" } }),
+  madre: personaje({ nombre: "La madre", edad: 25, sexo: "m", pelo: { estilo: "trenza", lado: 1 }, ropa: { camisa: "#fbf4e6", chalina: "#3f6aa8", chalinaFranja: "#c9d6ee", anaco: "#2e2638", anacoFranja: "#c0504a", calzado: "alpargatas" } }),
+};
+type PP = PPose & { manoI?: [number, number]; manoD?: [number, number]; abiertaI?: boolean; abiertaD?: boolean; respira?: number };
+const GESTO: Record<string, Gesto> = { neutral: "neutral", sad: "triste", cry: "llora", closed: "cerrados", lost: "perdido", soft: "tierno" };
+function aPose(p: PP): Pose {
+  return {
+    base: p.kneel ? "rodillas" : p.sit ? "sentado" : p.walk !== undefined ? "camina" : "pie", fase: p.walk,
+    giro: p.turn, mirada: [p.lookX ?? 0, p.lookY ?? 0], arriba: p.headUp, inclina: p.headTilt,
+    gesto: GESTO[p.expr ?? "neutral"], parpadeo: p.blink, boca: p.mouth, lagrimas: p.tears,
+    palidez: p.pale, canas: p.whiteHair, viento: p.wind, t: p.t, corona: p.wreath,
+    manoI: p.manoI, manoD: p.manoD, abiertaI: p.abiertaI, abiertaD: p.abiertaD, respira: p.respira,
+  };
+}
 import { petals } from "./scenes";
 
 /** the look of this story: "anime" | "vangogh" (can be overridden at render time with --props) */
@@ -60,12 +80,12 @@ function blinkAt(t: number, seed = 1) {
 const talk = (g: number, a: number, b: number) => (g >= a && g <= b ? 0.25 + 0.45 * Math.abs(Math.sin(g * 0.55)) : 0);
 
 /** place a person: feet at world (x, y) on the slot plane, scale s */
-function person(ctx: CanvasRenderingContext2D, e: Env, who: Who, x: number, y: number, s: number, zp: number, pose: PPose, flip = false, ld?: number, seed = 1) {
+function person(ctx: CanvasRenderingContext2D, e: Env, who: Who, x: number, y: number, s: number, zp: number, pose: PP, flip = false, ld?: number, seed = 1) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(flip ? -s : s, s);
   const light = ld ?? (e.L.sun.x >= 0.5 ? 1 : -1);
-  drawPerson(ctx, e.L, who, { blink: blinkAt(e.t, seed), t: e.t, wind: e.wind, ...pose }, flip ? -light : light, s * zp);
+  dibujar(ctx, e.L, REPARTO[who], aPose({ blink: blinkAt(e.t, seed), t: e.t, wind: e.wind, ...pose }), flip ? -light : light, s * zp);
   ctx.restore();
 }
 
@@ -100,7 +120,7 @@ export const SHOTS: Shot[] = [
       const u = clamp(lf / len(1));
       const [x, y] = road(0.7 + 0.16 * u);
       const s = lerp(0.42, 0.28, u);
-      person(c, e, "nino", DOOR_X + 140, GROUND + 18, 0.27, zp, { expr: "sad", turn: 0.6, lookX: 1, armR: [0.9, -0.4], armL: [0.1, 0.1] }, false, undefined, 3);
+      person(c, e, "nino", DOOR_X + 140, GROUND + 18, 0.27, zp, { expr: "sad", turn: 0.6, lookX: 1, manoD: [260, -560], abiertaD: true }, false, undefined, 3);
       person(c, e, "madre", x, y, s, zp, { walk: lf / 22, expr: "sad", pale: 0.6, turn: 0.6, headUp: -0.2, armL: [0.2, 0.1], armR: [0.3, -0.6] });
     },
   },
@@ -116,11 +136,11 @@ export const SHOTS: Shot[] = [
       const crying = g >= W("respondio") - 4;
       person(c, e, "madre", 60, GROUND + 30, 0.5, zp, {
         kneel: true, expr: "cry", tears: crying ? 1 : 0.5 * ramp(lf, 0, 40), pale: 0.5, turn: -0.45, lookX: -0.8, lookY: 0.4, headUp: -0.15,
-        mouth: mom, armL: [1.05, -0.9], armR: [0.3, -0.3],
+        mouth: mom, manoI: [-330, -600], abiertaI: true, manoD: [90, -330],
       }, false, -1, 5);
       person(c, e, "nino", -170, GROUND + 40, 0.36, zp, {
         expr: "sad", tears: crying ? 0.6 * ramp(g, W("sollozos"), W("sollozos") + 20) : 0, turn: 0.55, lookX: 0.9, lookY: -0.5, headUp: 0.3,
-        mouth: kid, armR: [1.0, -0.5], armL: [0.1, 0.1],
+        mouth: kid, manoD: [250, -560], abiertaD: true,
       }, false, -1, 7);
     },
   },
@@ -153,7 +173,7 @@ export const SHOTS: Shot[] = [
     cast: (c, e, lf, zp) => {
       const g = A(5) + lf;
       const looks = g >= W("miraba") - 4;
-      person(c, e, "joven", 0, 640, 0.55, zp, { sit: true, expr: "sad", headUp: looks ? 0.75 : 0, lookY: looks ? -0.9 : 0.3, lookX: 0.1, turn: 0.15, tears: g > W("querida") ? 0.6 : 0 }, false, undefined, 13);
+      person(c, e, "joven", 0, 640, 0.55, zp, { sit: true, manoI: [40, -250], manoD: [-40, -250], expr: "sad", headUp: looks ? 0.75 : 0, lookY: looks ? -0.9 : 0.3, lookX: 0.1, turn: 0.15, tears: g > W("querida") ? 0.6 : 0 }, false, undefined, 13);
     },
   },
   // 6 "Al cumplir quince años, caminó una tarde hasta el cementerio, con una corona de rosas blancas."
@@ -164,7 +184,7 @@ export const SHOTS: Shot[] = [
     cast: (c, e, lf, zp) => {
       const u = clamp(lf / len(6));
       const [x, y] = toChurch(0.62 + 0.14 * u);
-      person(c, e, "joven", x, y, lerp(0.34, 0.24, u), zp, { walk: lf / 18, wreath: 1, expr: "sad", turn: 0.4, lookY: 0.4, headUp: -0.2, armL: [0.25, -1.45], armR: [0.25, -1.45] }, false, undefined, 15);
+      person(c, e, "joven", x, y, lerp(0.34, 0.24, u), zp, { walk: lf / 18, wreath: 1, expr: "sad", turn: 0.4, lookY: 0.4, headUp: -0.2, manoI: [-60, -480], manoD: [60, -480] }, false, undefined, 15);
     },
   },
   // 7 "Buscó y buscó… pero la tumba de su madre ya no existía."  the empty place among the crosses
@@ -178,7 +198,7 @@ export const SHOTS: Shot[] = [
       const lost = g >= W("existia") - 6;
       person(c, e, "joven", 60, 720, 0.48, zp, {
         wreath: 1, expr: lost ? "lost" : "sad", turn: lost ? 0.05 : 0.6 * search, lookX: lost ? 0 : search, lookY: lost ? 0.6 : 0.2, headUp: lost ? -0.2 : 0,
-        armL: [0.25, -1.45], armR: [0.25, -1.45],
+        manoI: [-60, -480], manoD: [60, -480],
       }, false, undefined, 17);
     },
   },
@@ -194,8 +214,8 @@ export const SHOTS: Shot[] = [
       const talking = talk(g, W("todo"), WE("acaba"));
       if (down) wreath(c, e.L, 60 + 130, 728, 46, 0.7, 2);
       person(c, e, "joven", 60, 720, 0.48, zp, down
-        ? { kneel: true, expr: "lost", headUp: 0.2, lookY: -0.2, mouth: 0.3, armL: [0.3, 0.2], armR: [0.3, 0.2], pale: 0.2 }
-        : { wreath: 1, expr: "lost", mouth: talking, lookY: 0.5, armL: [0.25, -1.45], armR: [0.25, -1.45] }, false, -1, 19);
+        ? { kneel: true, turn: -0.35, expr: "lost", headUp: 0.2, lookY: -0.2, mouth: 0.3, manoI: [-110, -230], manoD: [120, -230], pale: 0.2 }
+        : { wreath: 1, expr: "lost", mouth: talking, lookY: 0.5, manoI: [-60, -480], manoD: [60, -480] }, false, -1, 19);
     },
   },
   // 9 "Llegó la noche. Las estrellas titilaban «como vírgenes con sueño», y su rostro parecía más pálido que ellas."
@@ -209,7 +229,7 @@ export const SHOTS: Shot[] = [
       wreath(c, e.L, 60 + 130, 728, 46, 0.5, 2);
       person(c, e, "joven", 60, 720, 0.48, zp, {
         kneel: true, expr: "lost", headUp: 0.8, lookY: -0.9, pale: 0.4 + 0.6 * ramp(g, W("rostro"), W("ellas")), tears: 0.7,
-        armL: [2.3 + 0.15 * hands, -0.5], armR: [2.3 + 0.15 * (1 - hands), -0.5],
+        manoI: [-280 + 25 * hands, -880 - 30 * hands], manoD: [230 - 25 * (1 - hands), -910 - 30 * (1 - hands)], abiertaI: true, abiertaD: true,
       }, false, 1, 21);
     },
   },
@@ -221,7 +241,7 @@ export const SHOTS: Shot[] = [
     cast: (c, e, lf, zp) => {
       wreath(c, e.L, 60 + 130, 728, 46, 0.3, 2);
       person(c, e, "joven", 60, 720, 0.48, zp, {
-        kneel: true, expr: "closed", headUp: -0.5, headTilt: 0.12, pale: 1, whiteHair: 1, armL: [0.3, 0.1], armR: [0.3, 0.1],
+        kneel: true, turn: 0.3, expr: "closed", headUp: -0.6, headTilt: 0.12, pale: 1, whiteHair: 1, manoI: [-100, -220], manoD: [130, -220], respira: 0,
       }, false, 1, 23);
     },
   },
@@ -234,7 +254,7 @@ export const SHOTS: Shot[] = [
       const g = A(11) + lf;
       const covered = clamp((g - W("cubrieron")) / 50);
       wreath(c, e.L, 60 + 130, 728, 46, 0.3, 2);
-      person(c, e, "joven", 60, 720, 0.48, zp, { kneel: true, expr: "closed", headUp: -0.5, headTilt: 0.12, pale: 1, whiteHair: 1, armL: [0.3, 0.1], armR: [0.3, 0.1] }, false, 1, 23);
+      person(c, e, "joven", 60, 720, 0.48, zp, { kneel: true, turn: 0.3, expr: "closed", headUp: -0.6, headTilt: 0.12, pale: 1, whiteHair: 1, manoI: [-100, -220], manoD: [130, -220], respira: 0 }, false, 1, 23);
       // white roses laid around and on him by the villagers
       const r = rng(41);
       for (let i = 0; i < 26; i++) {

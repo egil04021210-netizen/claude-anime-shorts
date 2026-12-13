@@ -16,6 +16,14 @@ El comando hace voz → tiempos → audio → render → mp4 final en `out/<nomb
 
 ## Todo con código
 - Los dibujos, la animación, la música y el sonido se hacen con código, dentro del proyecto. No uses generadores de imágenes ni de video con IA (Gemini, Veo, etc.).
+- **Personajes: usa siempre la fábrica** (`src/personajes`), no los dibujes a mano en el cuento. Se describen una vez y se reutilizan; si algo se ve mal, se mejora la fábrica y mejoran todos los cuentos.
+  ```ts
+  import { personaje, dibujar, corona } from "../../personajes";
+  const JUANITO = personaje({ edad: 15, sexo: "h", pelo: { estilo: "corto" },
+    ropa: { poncho: "#b8343a", ponchoFranja: "#e8b64a", pantalon: "#45383a", calzado: "alpargatas" } });
+  // origen en los pies, el personaje mide 1000 unidades; las manos van a puntos [x, y] (y negativa = arriba)
+  dibujar(ctx, L, JUANITO, { base: "pie", gesto: "triste", manoI: [-60, -480], manoD: [60, -480] }, luz, escala);
+  ```
 
 ## Publicar en las redes
 `tools/publicar.py <nombre> --para-ninos|--no-para-ninos [--en youtube,facebook,instagram,tiktok] [--programar ...] [--prueba]`, o `--publicar` en `hacer_video.py`:
