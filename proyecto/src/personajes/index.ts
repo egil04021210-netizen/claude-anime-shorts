@@ -32,7 +32,7 @@ export type Spec = {
     camisa?: string;                       // camisa o blusa (mangas y cuello)
     poncho?: string; ponchoFranja?: string; ponchoLargo?: number;
     chalina?: string; chalinaFranja?: string;
-    anaco?: string; anacoFranja?: string;  // falda larga
+    anaco?: string; anacoFranja?: string; faja?: string; fajaFranja?: string;  // falda larga y faja tejida
     pantalon?: string;
     calzado?: "descalzo" | "alpargatas" | "botas"; calzadoColor?: string;
   };
@@ -48,7 +48,7 @@ function proporciones(edad: number, sexo: "h" | "m") {
   const hW = hH * (edad <= 4 ? 0.92 : nino ? 0.86 : 0.8);    // ancho de la cabeza
   const crotch = 1000 * (edad <= 4 ? 0.33 : edad <= 8 ? 0.4 : edad <= 12 ? 0.43 : 0.45);
   const chin = -1000 + hH;
-  const shY = chin + hH * (nino ? 0.1 : 0.15);               // hombros
+  const shY = chin + hH * (nino ? 0.08 : 0.11);               // hombros
   const shW = hW * (edad <= 4 ? 0.66 : nino ? 0.78 : sexo === "h" ? (edad >= 16 ? 1.05 : 0.95) : 0.82);
   const hipW = hW * (edad <= 4 ? 0.6 : nino ? 0.62 : sexo === "m" ? 0.8 : 0.66);
   const hipY = -crotch - hH * 0.06;
@@ -59,7 +59,7 @@ function proporciones(edad: number, sexo: "h" | "m") {
     edad, nino, hH, hW, chin, shY, shW, hipW, hipY, crotch,
     upper: arm * 0.52, fore: arm * 0.48, hand: hH * (nino ? 0.27 : 0.31),
     thigh: leg * 0.5, shin: leg * 0.5,
-    armW: hW * (edad <= 4 ? 0.34 : nino ? 0.3 : 0.28), legW: hipW * (edad <= 4 ? 0.95 : 0.95),
+    armW: hW * (edad <= 4 ? 0.38 : nino ? 0.36 : sexo === "m" ? 0.31 : 0.34), legW: hipW * (edad <= 4 ? 0.95 : 0.86),
     eye: hW * (edad <= 4 ? 0.19 : nino ? 0.18 : sexo === "m" ? 0.16 : 0.165),
   };
 }
@@ -347,7 +347,7 @@ export function dibujar(ctx: Ctx, L: Look, pj: Personaje, p: Pose, ld: number, p
     ctx.beginPath(); ctx.arc(a.E[0], a.E[1], P.armW * 0.3, dir + 1.9, dir + 2.9); ctx.stroke();
     mano(ctx, L, a.W, dir, P.hand, !!(a.s < 0 ? p.abiertaI : p.abiertaD), skin, ld, lw, -a.s);
   };
-  const fullArm = (a: typeof arms[0]) => armTube(a, cubre ? 0.15 : 0);
+  const fullArm = (a: typeof arms[0]) => armTube(a, cubre ? 0.42 : 0);
   const forearm = (a: typeof arms[0], _from: number) => armTube(a, 0.6);
   // ¿la mano va por delante del cuerpo? (entonces el antebrazo sale por encima del poncho/chalina)
   const inFront = (a: typeof arms[0]) => (a.W[1] < Y(P.hipY - HH * 0.35) && Math.abs(a.W[0] - tx) < P.shW * 1.2) || a.W[1] < shY || Math.abs(a.W[0] - tx) < P.shW * 0.55;
@@ -395,21 +395,34 @@ export function dibujar(ctx: Ctx, L: Look, pj: Personaje, p: Pose, ld: number, p
   const camisa = R.camisa ?? "#f7f1e3";
   const S0 = shoulder(-1), S1 = shoulder(1);
   const waist = Y(P.hipY - HH * 0.25);
+  const cint = pj.sexo === "m" && !P.nino ? 0.62 : 0.78;
   const torso = () => {
     ctx.moveTo(neck[0] - HW * 0.16, neck[1] + HH * 0.02);
-    ctx.quadraticCurveTo(S0[0] + P.armW * 0.2, S0[1] - HH * 0.04, S0[0] - P.armW * 0.15, S0[1] + HH * 0.06);
-    ctx.quadraticCurveTo(S0[0] - P.armW * 0.05, (S0[1] + waist) / 2, -P.hipW * 0.78 + tx, waist);
-    const bot = R.anaco ? hip[1] + HH * 0.12 : Y(P.hipY - HH * 0.28);
+    ctx.quadraticCurveTo(S0[0] + P.armW * 0.2, S0[1] - HH * (R.poncho ? -0.08 : 0.04), S0[0] - P.armW * 0.15, S0[1] + HH * (R.poncho ? 0.16 : 0.06));
+    ctx.quadraticCurveTo(S0[0] - P.armW * 0.05, (S0[1] + waist) / 2, -P.hipW * cint + tx, waist);
+    const bot = R.anaco ? Y(P.hipY - HH * 0.24) : Y(P.hipY - HH * 0.28);
     ctx.lineTo(-P.hipW * 0.85 + tx * 0.5, bot);
     ctx.lineTo(P.hipW * 0.85 + tx * 0.5, bot);
-    ctx.lineTo(P.hipW * 0.78 + tx, waist);
-    ctx.quadraticCurveTo(S1[0] + P.armW * 0.05, (S1[1] + waist) / 2, S1[0] + P.armW * 0.15, S1[1] + HH * 0.06);
-    ctx.quadraticCurveTo(S1[0] - P.armW * 0.2, S1[1] - HH * 0.04, neck[0] + HW * 0.16, neck[1] + HH * 0.02);
+    ctx.lineTo(P.hipW * cint + tx, waist);
+    ctx.quadraticCurveTo(S1[0] + P.armW * 0.05, (S1[1] + waist) / 2, S1[0] + P.armW * 0.15, S1[1] + HH * (R.poncho ? 0.16 : 0.06));
+    ctx.quadraticCurveTo(S1[0] - P.armW * 0.2, S1[1] - HH * (R.poncho ? -0.08 : 0.04), neck[0] + HW * 0.16, neck[1] + HH * 0.02);
     ctx.closePath();
   };
   // brazos: con poncho/chalina van debajo; sin cobertor, encima del torso
   if (cubre) for (const a of arms) fullArm(a);
   cel(ctx, L, torso, camisa, ld, HW * 0.1, lw, rim);
+  if (R.anaco && base !== "sentado") { // faja tejida en la cintura
+    const fy = Y(P.hipY - HH * 0.3), fh = HH * 0.13, fw = P.hipW * 0.86;
+    const faja = () => { ctx.moveTo(-fw + tx * 0.6, fy - fh * 0.5); ctx.quadraticCurveTo(tx * 0.6, fy - fh * 0.35, fw + tx * 0.6, fy - fh * 0.5); ctx.lineTo(fw * 1.04 + tx * 0.6, fy + fh * 0.5); ctx.quadraticCurveTo(tx * 0.6, fy + fh * 0.65, -fw * 1.04 + tx * 0.6, fy + fh * 0.5); ctx.closePath(); };
+    const fc = R.faja ?? R.anacoFranja ?? "#c0504a";
+    cel(ctx, L, faja, fc, ld, fh * 0.2, lw, rim);
+    ctx.save(); ctx.beginPath(); faja(); ctx.clip();
+    ctx.strokeStyle = alpha(litC(L, R.fajaFranja ?? "#f2d36b"), 0.9); ctx.lineWidth = fh * 0.12;
+    for (const d of [-0.2, 0.2]) { ctx.beginPath(); ctx.moveTo(-fw * 1.1 + tx * 0.6, fy + fh * d); ctx.quadraticCurveTo(tx * 0.6, fy + fh * (d + 0.14), fw * 1.1 + tx * 0.6, fy + fh * d); ctx.stroke(); }
+    ctx.fillStyle = alpha(litC(L, R.fajaFranja ?? "#f2d36b"), 0.9);
+    for (let i = -3; i <= 3; i++) { ctx.beginPath(); ctx.arc(i * fw * 0.27 + tx * 0.6, fy + fh * 0.08, fh * 0.07, 0, TAU); ctx.fill(); }
+    ctx.restore();
+  }
   if (!R.poncho) { // cuello de la blusa/camisa
     ctx.strokeStyle = shC(L, camisa); ctx.lineWidth = lw * 1.2;
     ctx.beginPath(); ctx.moveTo(neck[0] - HW * 0.14, neck[1] + HH * 0.04); ctx.quadraticCurveTo(neck[0], neck[1] + HH * 0.16, neck[0] + HW * 0.14, neck[1] + HH * 0.04); ctx.stroke();
@@ -421,21 +434,21 @@ export function dibujar(ctx: Ctx, L: Look, pj: Personaje, p: Pose, ld: number, p
     const hemY = shY + len + sway(HH * 0.02, 3);
     const side = (a: typeof arms[0]): [P2, P2] => {
       const s = a.s;
-      const hang: P2 = [a.S[0] + s * (P.armW * 1.25 + len * 0.16), hemY - HH * 0.06];
+      const hang: P2 = [a.S[0] + s * (P.armW * 1.2 + len * 0.19), hemY - HH * 0.05];
       const elb: P2 = [a.E[0] + s * P.armW * 0.6, a.E[1] + P.armW * 0.5];
       const raise = 0.5 * clamp((hang[1] - elb[1]) / (len * 0.55), 0, 1);
-      return [[a.S[0] + s * P.armW * 0.55, a.S[1] + HH * 0.07], lerp2(hang, elb, raise)];
+      return [[a.S[0] + s * P.armW * 0.75, a.S[1] + HH * 0.16], lerp2(hang, elb, raise)];
     };
     const [sh0, c0] = side(arms[0]), [sh1, c1] = side(arms[1]);
     const mid: P2 = [tx, hemY + HH * 0.07];
     const ponchoPath = () => {
       ctx.moveTo(neck[0] - HW * 0.19, neck[1] + HH * 0.02);
-      ctx.bezierCurveTo(neck[0] - HW * 0.3, neck[1] + HH * 0.06, sh0[0] + P.armW * 0.15, sh0[1] - HH * 0.1, sh0[0], sh0[1]);       // hombro redondo
-      ctx.quadraticCurveTo(sh0[0] - P.armW * 0.05 + sway(HH * 0.02, 1), (sh0[1] + c0[1]) * 0.5, c0[0] + sway(HH * 0.03, 1), c0[1]);
+      ctx.bezierCurveTo(neck[0] - HW * 0.36, neck[1] + HH * 0.05, sh0[0] + P.armW * 0.55, sh0[1] - HH * 0.13, sh0[0], sh0[1]);       // hombro caído y redondo
+      ctx.bezierCurveTo(sh0[0] - P.armW * 0.12, sh0[1] + HH * 0.06, sh0[0] - P.armW * 0.1 + sway(HH * 0.02, 1), (sh0[1] + c0[1]) * 0.55, c0[0] + sway(HH * 0.03, 1), c0[1]);
       ctx.quadraticCurveTo((c0[0] + mid[0]) / 2, (c0[1] + mid[1]) / 2 + HH * 0.03, mid[0], mid[1]);
       ctx.quadraticCurveTo((c1[0] + mid[0]) / 2, (c1[1] + mid[1]) / 2 + HH * 0.03, c1[0] + sway(HH * 0.03, 2), c1[1]);
-      ctx.quadraticCurveTo(sh1[0] + P.armW * 0.05 + sway(HH * 0.02, 2), (sh1[1] + c1[1]) * 0.5, sh1[0], sh1[1]);
-      ctx.bezierCurveTo(sh1[0] - P.armW * 0.15, sh1[1] - HH * 0.1, neck[0] + HW * 0.3, neck[1] + HH * 0.06, neck[0] + HW * 0.19, neck[1] + HH * 0.02);
+      ctx.bezierCurveTo(sh1[0] + P.armW * 0.1 + sway(HH * 0.02, 2), (sh1[1] + c1[1]) * 0.55, sh1[0] + P.armW * 0.12, sh1[1] + HH * 0.06, sh1[0], sh1[1]);
+      ctx.bezierCurveTo(sh1[0] - P.armW * 0.55, sh1[1] - HH * 0.13, neck[0] + HW * 0.36, neck[1] + HH * 0.05, neck[0] + HW * 0.19, neck[1] + HH * 0.02);
       ctx.closePath();
     };
     cel(ctx, L, ponchoPath, R.poncho, ld, HW * 0.14, lw, rim);
@@ -473,13 +486,13 @@ export function dibujar(ctx: Ctx, L: Look, pj: Personaje, p: Pose, ld: number, p
     const e0 = cE(arms[0]), e1 = cE(arms[1]);
     const sh = () => {
       ctx.moveTo(neck[0] - HW * 0.24, neck[1] + HH * 0.02);
-      ctx.quadraticCurveTo(S0[0] - P.armW * 0.2, S0[1] - HH * 0.06, S0[0] - P.armW * 0.6, S0[1] + HH * 0.08);
-      ctx.quadraticCurveTo(e0[0] - P.armW * 0.15 + sway(HH * 0.02, 1), (S0[1] + e0[1]) / 2, e0[0] + sway(HH * 0.03, 1), e0[1]);
+      ctx.bezierCurveTo(neck[0] - HW * 0.45, neck[1] + HH * 0.04, S0[0] - P.armW * 0.1, S0[1] - HH * 0.08, S0[0] - P.armW * 0.7, S0[1] + HH * 0.14);
+      ctx.quadraticCurveTo(e0[0] - P.armW * 0.15 + sway(HH * 0.02, 1), (S0[1] + HH * 0.14 + e0[1]) / 2, e0[0] + sway(HH * 0.03, 1), e0[1]);
       ctx.quadraticCurveTo(e0[0] + P.armW * 0.9, e0[1] + HH * 0.06, knot[0] - HW * 0.1, knot[1]);
       ctx.lineTo(knot[0] + HW * 0.1, knot[1]);
       ctx.quadraticCurveTo(e1[0] - P.armW * 0.9, e1[1] + HH * 0.06, e1[0] + sway(HH * 0.03, 2), e1[1]);
       ctx.quadraticCurveTo(e1[0] + P.armW * 0.15 + sway(HH * 0.02, 2), (S1[1] + e1[1]) / 2, S1[0] + P.armW * 0.6, S1[1] + HH * 0.08);
-      ctx.quadraticCurveTo(S1[0] + P.armW * 0.2, S1[1] - HH * 0.06, neck[0] + HW * 0.24, neck[1] + HH * 0.02);
+      ctx.bezierCurveTo(S1[0] + P.armW * 0.1, S1[1] - HH * 0.08, neck[0] + HW * 0.45, neck[1] + HH * 0.04, neck[0] + HW * 0.24, neck[1] + HH * 0.02);
       ctx.quadraticCurveTo(neck[0], neck[1] + HH * 0.2, neck[0] - HW * 0.24, neck[1] + HH * 0.02);
       ctx.closePath();
     };

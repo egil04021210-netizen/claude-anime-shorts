@@ -1,5 +1,9 @@
 # Cambios
 
+## 2026-12-13 — v1.10
+- **Fábrica de personajes pulida:** poncho con hombros caídos y redondos que se abre hacia abajo (ya no parece una caja); la camisa ya no asoma por encima; brazos más llenos, cuello más corto y piernas menos pesadas.
+- Mujeres con cintura y **faja tejida** (colores `faja` y `fajaFranja`) sobre el anaco; la blusa va metida en la falda. La chalina cae de los hombros.
+
 ## 2026-12-12 — v1.9
 - **Fábrica de personajes (`proyecto/src/personajes`).** Los personajes ya no se dibujan a mano en cada cuento: se describen (edad, sexo, pelo, ropa) y la fábrica los arma con proporciones según la edad, ojos grandes estilo anime, pelo por mechones y brazos que llegan a donde se les pide (las manos van a un punto, el codo se calcula solo).
 - Ropa andina lista: poncho con franja, chalina, anaco, camisa, pantalón, alpargatas o descalzo. Poses: de pie, caminando, de rodillas y sentado; gestos: triste, llora, ojos cerrados, perdido, tierno, sonrisa, sorpresa.
