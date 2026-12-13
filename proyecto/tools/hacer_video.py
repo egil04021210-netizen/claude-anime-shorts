@@ -150,11 +150,10 @@ silent = f"{out}/video_noaudio.mp4"
 # props go in a file: JSON quotes do not survive Windows' npx.cmd / cmd.exe
 props_file = f"{out}/props.json"
 json.dump(props, open(props_file, "w"))
-if True:
-    run([NPX, "remotion", "render", "src/index.ts", comp, silent, "--codec", "h264", "--crf", "16" if flag("--2k") else "18",
-         "--concurrency", opt("--hilos", "3"), "--timeout", "180000", f"--props={props_file}"]
-        + ([f"--browser-executable={os.environ['CHROME']}"] if os.environ.get("CHROME") else [])
-        + ([f"--gl={os.environ['GL']}"] if os.environ.get("GL") else []))
+run([NPX, "remotion", "render", "src/index.ts", comp, silent, "--codec", "h264", "--crf", "16" if flag("--2k") else "18",
+     "--concurrency", opt("--hilos", "3"), "--timeout", "180000", f"--props={props_file}"]
+    + ([f"--browser-executable={os.environ['CHROME']}"] if os.environ.get("CHROME") else [])
+    + ([f"--gl={os.environ['GL']}"] if os.environ.get("GL") else []))
 
 # 6. final mp4 --------------------------------------------------------------------------------------------
 step(6, "uniendo imagen y sonido")
