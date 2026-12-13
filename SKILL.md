@@ -14,23 +14,8 @@ El comando hace voz → tiempos → audio → render → mp4 final en `out/<nomb
 - Si la voz gratis falla (sin internet o servicio caído), el comando no se detiene: reutiliza la narración anterior si el guion no cambió, y si no, sigue sin voz con tiempos estimados y lo avisa.
 - `--prueba` renderiza solo 8 fotogramas para revisar el look en ~1 minuto. Úsalo siempre antes del render completo de un cuento nuevo o de un estilo nuevo.
 
-## Modo ilustrado (imágenes pintadas por IA)
-- Si existe `stories/<nombre>/ilustrado/plan.json`, el comando anima esas imágenes con `tools/render_ilustrado.py` en lugar de dibujar con código. `--dibujado` fuerza el motor de código.
-- Para hacer las imágenes, usa una sola conversación de Gemini:
-  1. Primero una hoja de personajes; después una escena vertical 9:16 por plano, siempre con «mismo estilo y personajes».
-  2. Descárgalas en tamaño completo.
-  3. En `plan.json` pon por plano la imagen, las claves de cámara (`x`, `y` y `z`, con `u` o `w`+`off` para anclarlas a una palabra), los `fx` (`motes`, `stars`, `mist`, `petals`, `glow`), `xfade`, `cut` (un segundo dibujo dentro del plano), `kick` y `fadeOut`.
-- La animación de cada imagen la hace `tools/animar.py`, con código y sin IA, a partir de `plan.json` → `anim` → `"NN.jpg"`:
-  - `sky`: línea de horizonte (lista de `[x, y]`).
-  - `skyObjects`: torres, cipreses o cabezas que entran en el cielo.
-  - `skyBlock`: zonas que nunca son cielo, como el follaje ralo.
-  - `skySpeed`.
-  - `wind`.
-  - `chars`: lista de personajes, cada uno con `rect`, `extra`, `core`, `breathe`, `sway`, `sob`, `still`, `eyes` (`[x, y, ancho, alto]` de cada ojo), `tears` (`[x0, y0, x1, y1]`), `hair`, `jitter` y `path` (`[dx, dy, escala]`).
-- Antes de renderizar todo, mide los ojos en recortes ampliados (una cuadrícula a ojo falla por varios puntos) y revisa las máscaras.
-- No generes video con IA (Veo, etc.) sin permiso explícito del usuario: gasta sus créditos, y el movimiento lo hace `animar.py`.
-- Nunca pidas el estilo de un estudio concreto (p. ej. Ghibli): describe la época y la técnica.
-- Ejemplo completo: `stories/huerfanito/ilustrado/`.
+## Todo con código
+- Los dibujos, la animación, la música y el sonido se hacen con código, dentro del proyecto. No uses generadores de imágenes ni de video con IA (Gemini, Veo, etc.).
 
 ## Publicar en las redes
 `tools/publicar.py <nombre> --para-ninos|--no-para-ninos [--en youtube,facebook,instagram,tiktok] [--programar ...] [--prueba]`, o `--publicar` en `hacer_video.py`:

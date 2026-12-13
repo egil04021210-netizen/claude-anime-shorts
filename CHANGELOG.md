@@ -1,5 +1,8 @@
 # Cambios
 
+## 2026-12-12 — v1.8
+- **Vuelta a todo con código.** Se quitaron el modo ilustrado y las imágenes de Gemini (v1.6–v1.7). «El huerfanito» se hace otra vez con el motor de dibujo.
+
 ## 2026-12-12 — v1.7
 - **Animación por capas en el modo ilustrado (`tools/animar.py`), hecha con código y sin IA.** Cada imagen pintada se separa en cielo, personajes y fondo:
   - el cielo se desliza detrás de montañas, iglesias y cipreses, como nubes de verdad;
