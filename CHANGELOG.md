@@ -1,5 +1,9 @@
 # Cambios
 
+## 2026-12-13 — v1.16
+- **Poncho que cae en diagonal desde el cuello**, como en la guía de estilo: los hombros quedan más bajos que el cuello y la tela baja recta hasta las puntas, que tapan el codo; los antebrazos asoman por debajo. La camisa queda angosta bajo el poncho y ya no se ve por los hombros.
+- **Blusa con mangas abombadas** para las mujeres (por defecto con anaco, o `ropa.mangas: "abombadas"`): manga ancha y suave, vuelo de encaje en el puño y un bordado de flores de colores.
+
 ## 2026-12-13 — Blender, etapa 1: cara anime
 - `proyecto/blender/cara.py`: cabeza anime en 3D hecha con código. La cara se pinta con numpy (ojos con iris en degradado, pupila, dos brillos, párpado grueso con pestaña, cejas, nariz, boca, rubor y lágrimas) y se proyecta de frente sobre la cabeza: los ojos quedan dentro de la cara. Seis gestos: neutral, sonrisa, triste, llora, ojos cerrados y sorpresa.
 - Pelo con volumen: casco y mechones aplanados contra el cráneo que caen con la gravedad (flequillo, lados, nuca y un par de puntas despeinadas).

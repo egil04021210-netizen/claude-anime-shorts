@@ -29,7 +29,7 @@ export type Spec = {
   ojos?: string;
   pelo: { estilo: Peinado; color?: string; lado?: 1 | -1; trenza?: boolean };   // lado: hombro de la trenza; trenza: también con pelo corto (hombres de Otavalo y Saraguro)
   ropa: {
-    camisa?: string;                       // camisa o blusa (mangas y cuello)
+    camisa?: string; mangas?: "rectas" | "abombadas";   // camisa o blusa (mangas y cuello); con anaco, abombadas por defecto
     poncho?: string; ponchoFranja?: string; ponchoLargo?: number; ponchoRayas?: string; ponchoBorde?: string;
     chalina?: string; chalinaFranja?: string;
     anaco?: string; anacoFranja?: string; faja?: string; fajaFranja?: string;  // falda larga y faja tejida
@@ -427,6 +427,25 @@ export function dibujar(ctx: Ctx, L: Look, pj: Personaje, p: Pose, ld: number, p
   const armTube = (a: typeof arms[0], from: number) => { // brazo de una pieza (sin costuras en el codo); from > 0 empieza más abajo
     const camisa = R.camisa ?? "#f7f1e3";
     const S2 = lerp2(a.S, a.E, from);
+    const abomb = (R.mangas ?? (R.anaco ? "abombadas" : "rectas")) === "abombadas";
+    if (abomb) { // manga de blusa: ancha y suave, recogida en el puño con un vuelo de encaje y un bordado
+      const M1 = lerp2(S2, a.E, 0.55), M2 = lerp2(a.E, a.W, 0.55);
+      tuboV(ctx, L, [S2, M1, a.E, M2, lerp2(a.E, a.W, 0.86)], [P.armW * 1.35, P.armW * 1.55, P.armW * 1.45, P.armW * 1.4, P.armW * 0.95], camisa, ld, P.armW * 0.3, lw, rim);
+      const dir0 = Math.atan2(a.W[1] - a.E[1], a.W[0] - a.E[0]), nx0 = -Math.sin(dir0), ny0 = Math.cos(dir0);
+      const cu = lerp2(a.E, a.W, 0.84);
+      for (let k = -2; k <= 2; k++) {                                                   // vuelo de encaje en el puño
+        const q: P2 = [cu[0] + nx0 * P.armW * 0.32 * k + Math.cos(dir0) * P.armW * 0.18, cu[1] + ny0 * P.armW * 0.32 * k + Math.sin(dir0) * P.armW * 0.18];
+        cel(ctx, L, () => { ctx.arc(q[0], q[1], P.armW * 0.22, 0, TAU); }, camisa, ld, P.armW * 0.05, lw * 0.8);
+      }
+      ctx.save(); ctx.beginPath(); tube(ctx, [S2, M1, a.E, M2, lerp2(a.E, a.W, 0.86)], [P.armW * 1.35, P.armW * 1.55, P.armW * 1.45, P.armW * 1.4, P.armW * 0.95]); ctx.clip();
+      const bd = lerp2(a.E, a.W, 0.6);                                                  // bordado de flores en la manga
+      const cols = ["#c0504a", "#4a7ac0", "#e8b64a", "#5aa05a"];
+      for (let k = -3; k <= 3; k++) {
+        const q: P2 = [bd[0] + nx0 * P.armW * 0.22 * k, bd[1] + ny0 * P.armW * 0.22 * k];
+        ctx.fillStyle = litC(L, cols[(k + 3) % 4]); ctx.beginPath(); ctx.arc(q[0], q[1], P.armW * 0.075, 0, TAU); ctx.fill();
+      }
+      ctx.restore();
+    } else
     tuboV(ctx, L, [S2, a.E, a.W], [P.armW * (1.05 - from * 0.1), P.armW * 0.92, P.armW * 0.82], camisa, ld, P.armW * 0.24, lw, rim);
     const dir = Math.atan2(a.W[1] - a.E[1], a.W[0] - a.E[0]);
     const c = lerp2(a.E, a.W, 0.88), nx = -Math.sin(dir), ny = Math.cos(dir);
@@ -491,8 +510,10 @@ export function dibujar(ctx: Ctx, L: Look, pj: Personaje, p: Pose, ld: number, p
     const lo = R.poncho ? 0.16 : 0.06;
     const lado = (S: P2, sd: number): P2[] => [
       [neck[0] + sd * HW * 0.16, neck[1] + HH * 0.02],
-      [S[0] - sd * P.armW * 0.2, S[1] + HH * (R.poncho || R.chalina ? 0.2 : -0.02)],                          // hombro redondo (bajo el poncho, más abajo)
-      [S[0] + sd * P.armW * 0.12, S[1] + HH * (R.poncho || R.chalina ? 0.3 : lo)],
+      R.poncho ? [neck[0] + (S[0] - neck[0]) * 0.55, S[1] + HH * 0.2] as P2                                // bajo el poncho: hombros angostos, no asoman
+               : [S[0] - sd * P.armW * 0.2, S[1] + HH * (R.chalina ? 0.2 : -0.02)],
+      R.poncho ? [neck[0] + (S[0] - neck[0]) * 0.75, S[1] + HH * 0.4] as P2
+               : [S[0] + sd * P.armW * 0.12, S[1] + HH * (R.chalina ? 0.3 : lo)],
       [S[0] + sd * P.armW * 0.02, (S[1] + waist) / 2],                                            // costado
       [sd * P.hipW * cint + tx, waist],
       [sd * P.hipW * 0.86 + tx * 0.5, bot],
@@ -525,7 +546,7 @@ export function dibujar(ctx: Ctx, L: Look, pj: Personaje, p: Pose, ld: number, p
     const hemY = shY + len + sway(HH * 0.02, 3);
     const side = (a: typeof arms[0]): [P2, P2] => {
       const s = a.s;
-      const hang: P2 = [a.S[0] + s * (P.armW * 0.95 + len * 0.13), hemY - HH * 0.05];
+      const hang: P2 = [a.S[0] + s * (P.armW * 1.15 + len * 0.16), hemY - HH * 0.02];
       const elb: P2 = [a.E[0] + s * P.armW * 0.6, a.E[1] + P.armW * 0.5];
       const raise = 0.5 * clamp((hang[1] - elb[1]) / (len * 0.55), 0, 1);
       return [[a.S[0] + s * P.armW * 0.75, a.S[1] + HH * 0.16], lerp2(hang, elb, raise)];
@@ -534,12 +555,17 @@ export function dibujar(ctx: Ctx, L: Look, pj: Personaje, p: Pose, ld: number, p
     const mid: P2 = [tx, hemY + HH * 0.07];
     const hc0: P2 = [(c0[0] + mid[0]) / 2, (c0[1] + mid[1]) / 2 + HH * 0.03], hc1: P2 = [(c1[0] + mid[0]) / 2, (c1[1] + mid[1]) / 2 + HH * 0.03];
     const ponchoPath = () => {
-      const lado = (sh: P2, c: P2, sd: number, i: number): P2[] => [
-        [neck[0] + (sh[0] - neck[0]) * 0.45, neck[1] + HH * 0.09 + (sh[1] - neck[1]) * 0.35],            // hombro caído
-        [sh[0] - sd * P.armW * 0.12, sh[1] + HH * 0.07],
-        [sh[0] + (c[0] - sh[0]) * 0.5 + sd * P.armW * 0.18 + sway(HH * 0.02, i), (sh[1] + c[1]) / 2],       // la tela se abomba sobre el brazo
-        [c[0] - sd * HW * 0.04 + sway(HH * 0.03, i), c[1] - HH * 0.04],                                     // punta redondeada
-      ];
+      const lado = (sh: P2, c: P2, sd: number, i: number): P2[] => {
+        const col: P2 = [neck[0] + sd * HW * 0.2, neck[1] + HH * 0.03];
+        const dg = (u: number, sale: number): P2 => [col[0] + (c[0] - col[0]) * u + sd * P.armW * sale, col[1] + (c[1] - col[1]) * u];
+        return [                                                                                           // del cuello a la punta en diagonal
+          dg(0.14, 0.05),
+          [sh[0] - sd * P.armW * 0.2, sh[1] + HH * 0.17],                                                   // la tela se apoya en el hombro (más abajo que el cuello)
+          (() => { const q0: P2 = [sh[0] - sd * P.armW * 0.2, sh[1] + HH * 0.17], u = 0.55;                          // recto (apenas convexo) hasta la punta
+            return [q0[0] + (c[0] - q0[0]) * u + sd * P.armW * 0.12 + sway(HH * 0.02, i), q0[1] + (c[1] - q0[1]) * u] as P2; })(),
+          [c[0] - sd * HW * 0.03 + sway(HH * 0.03, i), c[1] - HH * 0.03],                                  // punta redondeada
+        ];
+      };
       const iz = lado(sh0, c0, -1, 1), de = lado(sh1, c1, 1, 2);
       curva(ctx, [[neck[0] - HW * 0.2, neck[1] + HH * 0.03], ...iz, [c0[0] + HW * 0.03, c0[1] + HH * 0.015], qd(c0, hc0, mid, 0.5), mid,
         qd(mid, hc1, c1, 0.5), [c1[0] - HW * 0.03, c1[1] + HH * 0.015], ...de.reverse(), [neck[0] + HW * 0.2, neck[1] + HH * 0.03], [neck[0], neck[1] + HH * 0.1]]);
