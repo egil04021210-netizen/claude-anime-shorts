@@ -1,5 +1,11 @@
 # Cambios
 
+## 2026-12-13 — v1.11
+- **Las palabras de la narración ya no se desordenan entre planos.** Antes, si una sola palabra de la voz no coincidía con el guion (por ejemplo, un diálogo con rayas pegadas como `—Madre—dijo`, que Edge TTS lee como dos palabras, o una palabra mal oída por Whisper), todas las palabras siguientes caían en el último plano y `timing.py` se caía con `IndexError`.
+- Nuevo `tools/alinear.py`, usado por `voice_tts.py` y `words_whisper.py`: alinea la voz con el guion completo y coloca las palabras dudosas entre sus vecinas, así una palabra rara no mueve el resto del cuento. Con los dos cuentos actuales da exactamente el mismo resultado que antes.
+- Para revisar un `words.json`: `python tools/alinear.py stories/huerfanito` (muestra cuántas palabras tiene cada plano).
+- Si la voz se salta una línea entera, `timing.py` ya no se cae: avisa con «OJO: la línea N no tiene palabras…» y sigue.
+
 ## 2026-12-13 — v1.10
 - **Fábrica de personajes pulida:** poncho con hombros caídos y redondos que se abre hacia abajo (ya no parece una caja); la camisa ya no asoma por encima; brazos más llenos, cuello más corto y piernas menos pesadas.
 - Mujeres con cintura y **faja tejida** (colores `faja` y `fajaFranja`) sobre el anaco; la blusa va metida en la falda. La chalina cae de los hombros.

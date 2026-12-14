@@ -4,7 +4,8 @@
 #   python tools/words_whisper.py stories/<name> [--model small] [--lang es]
 # Writes stories/<name>/words.json. Then: python tools/timing.py stories/<name> src/videos/<name>
 # Check words.json by ear for the beats that matter (W("word") cues in story.ts) and hand-fix a time if needed.
-import json, os, re, subprocess, sys
+import json, os, subprocess, sys
+from alinear import asignar_lineas
 
 story = sys.argv[1]
 arg = lambda k, d: sys.argv[sys.argv.index(k) + 1] if k in sys.argv else d
@@ -23,17 +24,6 @@ model = WhisperModel(MODEL, device="auto", compute_type="int8")
 segs, _ = model.transcribe(os.path.join(story, "voice.wav"), language=LANG, word_timestamps=True,
                            initial_prompt=" ".join(lines))  # the script as a prompt = correct spelling of names
 words = [{"w": w.word.strip(), "s": round(w.start, 3), "e": round(w.end, 3)} for s in segs for w in s.words]
-toks = [(li, re.sub(r"[^\wáéíóúñü]", "", t.lower())) for li, l in enumerate(lines) for t in l.split()]
-toks = [t for t in toks if t[1]]
-j = 0
-for w in words:
-    core = re.sub(r"[^\wáéíóúñü]", "", w["w"].lower())
-    k = j
-    while k < len(toks) and toks[k][1] != core:
-        k += 1
-    if k < len(toks):
-        j = k
-    w["line"] = toks[min(j, len(toks) - 1)][0]
-    j += 1
+asignar_lineas(words, lines)  # tools/alinear.py: tolerant to misheard or merged words
 json.dump(words, open(os.path.join(story, "words.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=0)
-print(f"words.json: {len(words)} words (script has {len(toks)}), {words[-1]['e']:.2f} s")
+print(f"words.json: {len(words)} words , {words[-1]['e']:.2f} s")

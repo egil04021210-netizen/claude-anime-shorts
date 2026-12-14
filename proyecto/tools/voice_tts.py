@@ -6,7 +6,8 @@
 # Good Spanish voices: es-EC-AndreaNeural, es-EC-LuisNeural, es-MX-DaliaNeural, es-MX-JorgeNeural, es-CO-SalomeNeural,
 # es-ES-ElviraNeural, es-AR-ElenaNeural. List them all with:  edge-tts --list-voices | findstr es-
 # One steady, warm tone for the whole tale (no acting per line). Slightly slow (-5 % .. -12 %) suits stories.
-import asyncio, json, os, re, subprocess, sys
+import asyncio, json, os, subprocess, sys
+from alinear import asignar_lineas
 
 story = sys.argv[1]
 arg = lambda k, d: sys.argv[sys.argv.index(k) + 1] if k in sys.argv else d
@@ -36,16 +37,8 @@ async def main():
     mp3 = os.path.join(story, "voice.mp3")
     open(mp3, "wb").write(audio)
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", mp3, "-ar", "48000", "-ac", "1", os.path.join(story, "voice.wav")], check=True)
-    # give every word its script line (edge-tts drops punctuation; words are matched in order)
-    toks = [(li, re.sub(r"[^\wáéíóúñü]", "", t.lower())) for li, l in enumerate(lines) for t in l.split()]
-    toks = [t for t in toks if t[1]]
-    j = 0
-    for w in words:
-        core = re.sub(r"[^\wáéíóúñü]", "", w["w"].lower())
-        while j < len(toks) - 1 and toks[j][1] != core and core:
-            j += 1
-        w["line"] = toks[min(j, len(toks) - 1)][0]
-        j += 1
+    # give every word its script line (edge-tts drops punctuation and splits dashed words): tools/alinear.py
+    asignar_lineas(words, lines)
     json.dump(words, open(os.path.join(story, "words.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=0)
     print(f"voice.wav + words.json: {len(words)} words, {words[-1]['e']:.2f} s ({VOICE}, rate {RATE})")
 

@@ -47,6 +47,10 @@ end = words[-1]["e"] + TAIL
 shots = []
 for li in range(len(lines)):
     ws = [w for w in words if w["line"] == li]
+    if not ws:  # the voice skipped this line (or words.json is from another script): keep going, but say so
+        t = shots[-1]["e"] if shots else LEAD
+        ws = [{"s": t, "e": t}]
+        print(f"OJO: la línea {li} no tiene palabras en words.json (¿la voz se la saltó?): «{lines[li][:50]}»")
     shots.append({"line": li, "s": ws[0]["s"], "e": ws[-1]["e"], "text": lines[li]})
 # shot boundaries: a shot starts 0.25 s before its first word (picture leads the voice) and ends where the next starts
 for i, s in enumerate(shots):
