@@ -20,7 +20,7 @@ type PP = PPose & { manoI?: [number, number]; manoD?: [number, number]; abiertaI
 const GESTO: Record<string, Gesto> = { neutral: "neutral", sad: "triste", cry: "llora", closed: "cerrados", lost: "perdido", soft: "tierno" };
 function aPose(p: PP): Pose {
   return {
-    base: p.kneel ? "rodillas" : p.sit ? "sentado" : p.walk !== undefined ? "camina" : "pie", fase: p.walk,
+    base: p.kneel ? "talones" : p.sit ? "sentado" : p.walk !== undefined ? "camina" : "pie", fase: p.walk,
     giro: p.turn, mirada: [p.lookX ?? 0, p.lookY ?? 0], arriba: p.headUp, inclina: p.headTilt,
     gesto: GESTO[p.expr ?? "neutral"], parpadeo: p.blink, boca: p.mouth, lagrimas: p.tears,
     palidez: p.pale, canas: p.whiteHair, viento: p.wind, t: p.t, corona: p.wreath,

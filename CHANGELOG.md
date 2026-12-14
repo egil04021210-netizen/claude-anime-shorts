@@ -1,5 +1,9 @@
 # Cambios
 
+## 2026-12-13 — v1.12
+- **Nueva pose `talones`:** de rodillas sentado sobre los talones, con los muslos hacia adelante y los pies bajo la cadera; se ve natural de frente y de tres cuartos (el muslo se acorta con el giro). Con anaco, la falda se abre sobre las piernas.
+- «El huerfanito» usa `talones` en todas las escenas de rodillas (la madre con Juanito, la caída, la noche y el final).
+
 ## 2026-12-13 — v1.11
 - **Las palabras de la narración ya no se desordenan entre planos.** Antes, si una sola palabra de la voz no coincidía con el guion (por ejemplo, un diálogo con rayas pegadas como `—Madre—dijo`, que Edge TTS lee como dos palabras, o una palabra mal oída por Whisper), todas las palabras siguientes caían en el último plano y `timing.py` se caía con `IndexError`.
 - Nuevo `tools/alinear.py`, usado por `voice_tts.py` y `words_whisper.py`: alinea la voz con el guion completo y coloca las palabras dudosas entre sus vecinas, así una palabra rara no mueve el resto del cuento. Con los dos cuentos actuales da exactamente el mismo resultado que antes.

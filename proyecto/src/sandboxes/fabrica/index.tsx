@@ -23,11 +23,11 @@ const F: React.FC = () => {
       return;
     }
     put(NINO, 150, 1000, 0.5, { gesto: "triste", mirada: [0.3, -0.6], arriba: 0.4 });
-    put(MADRE, 420, 1000, 0.85, { gesto: "llora", giro: -0.3 });
+    put(MADRE, 420, 1000, 0.85, { gesto: "tierno", base: "talones", giro: 0.5, manoD: [260, -720], abiertaD: true, manoI: [60, -300] });
     put(JOVEN, 700, 1000, 0.85, { gesto: "triste", base: "camina", fase: 0.25, giro: 0.5, arriba: -0.4 });
     put(JOVEN, 980, 1000, 0.85, { gesto: "perdido", corona: 1, manoI: [-60, -480], manoD: [60, -480] });
     put(JOVEN, 1260, 1000, 0.85, { gesto: "llora", base: "rodillas", arriba: 0.8, mirada: [0, -1], manoI: [-260, -900], manoD: [200, -950], abiertaI: true, abiertaD: true }, -1);
-    put(JOVEN, 1530, 1000, 0.85, { gesto: "cerrados", base: "rodillas", arriba: -0.6, canas: 1, palidez: 1, inclina: 0.15 });
+    put(JOVEN, 1530, 1000, 0.85, { gesto: "cerrados", base: "talones", giro: 0.45, arriba: -0.6, canas: 1, palidez: 1, inclina: 0.15 });
     put(JOVEN, 1780, 1000, 0.75, { gesto: "triste", base: "sentado", arriba: 0.6, mirada: [0, -1], manoI: [40, -260], manoD: [-40, -260] });
   }, [f]);
   return <canvas ref={ref} width={1920} height={1080} />;

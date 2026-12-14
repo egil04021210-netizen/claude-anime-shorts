@@ -77,7 +77,7 @@ export function personaje(s: Spec): Personaje {
 // ------------------------------------------------------------------------------------------------ pose
 export type Gesto = "neutral" | "triste" | "llora" | "cerrados" | "perdido" | "tierno" | "sonrisa" | "sorpresa";
 export type Pose = {
-  base?: "pie" | "camina" | "rodillas" | "sentado";
+  base?: "pie" | "camina" | "rodillas" | "talones" | "sentado";   // talones = de rodillas sentado sobre los talones
   fase?: number;                 // fase del paso (ciclos) cuando camina
   giro?: number;                 // -1..1, gira cara y cuerpo (+ hacia la derecha de la pantalla)
   manoI?: P2 | null;             // punto al que va la mano izquierda de la pantalla (unidades del personaje); null = colgando
@@ -233,6 +233,7 @@ export function dibujar(ctx: Ctx, L: Look, pj: Personaje, p: Pose, ld: number, p
   // ---------------------------------------------------------------- esqueleto
   let drop = 0;                                              // cuánto baja la cadera
   if (base === "rodillas") drop = P.crotch - P.thigh * 0.98 - P.legW * 0.3;
+  if (base === "talones") drop = P.crotch - P.legW * 1.25;
   if (base === "sentado") drop = P.crotch * 0.9;
   const bob = base === "camina" ? -Math.abs(Math.cos(ph)) * HH * 0.035 : resp * HH * 0.01;
   const Y = (y: number) => y + drop + bob;
@@ -251,6 +252,12 @@ export function dibujar(ctx: Ctx, L: Look, pj: Personaje, p: Pose, ld: number, p
       const kx = H[0] + dirX * P.thigh * 0.12 + s * P.hipW * 0.08;
       const K: P2 = [kx, -P.legW * 0.42];
       const A: P2 = [kx - dirX * P.shin * (0.35 + Math.abs(giro) * 0.35), -P.legW * 0.38];
+      return { H, K, A, dir: -dirX, near };
+    }
+    if (base === "talones") { // sentado sobre los talones: muslo hacia adelante casi en el suelo, pies debajo de la cadera
+      const fw = 0.22 + Math.abs(giro) * 0.62;                       // escorzo: de frente el muslo se acorta
+      const K: P2 = [H[0] + dirX * P.thigh * fw + s * P.hipW * 0.12, -P.legW * 0.42];
+      const A: P2 = [H[0] - dirX * P.thigh * 0.12 * fw + s * P.hipW * 0.05, -P.legW * 0.3];
       return { H, K, A, dir: -dirX, near };
     }
     if (base === "sentado") { // sentado en el suelo abrazando las rodillas
@@ -319,6 +326,12 @@ export function dibujar(ctx: Ctx, L: Look, pj: Personaje, p: Pose, ld: number, p
   const calz = R.calzado ?? "descalzo", calzC = R.calzadoColor ?? "#8a6a48";
   const footL = P.legW * 1.25;
   const drawLeg = (g: Leg) => {
+    if (base === "talones") {
+      pie(ctx, L, g.A, -dirX * 0.6, footL * 0.85, calz, calzC, skin, ld, lw);           // planta asomando bajo la cadera
+      cel(ctx, L, () => tube(ctx, [g.A, g.K], [P.legW * 0.7, P.legW * 0.82]), R.anaco ?? pantal, ld, P.legW * 0.2, lw, rim);
+      cel(ctx, L, () => tube(ctx, [g.H, lerp2(g.H, g.K, 0.55), g.K], [P.legW * 1.2, P.legW * 1.08, P.legW * 0.92]), R.anaco ?? pantal, ld, P.legW * 0.22, lw, rim);
+      return;
+    }
     if (base === "rodillas") {
       pie(ctx, L, g.A, -dirX * 0.2, footL * 0.9, calz, calzC, skin, ld, lw);           // planta asomando atrás
       cel(ctx, L, () => tube(ctx, [g.K, g.A], [P.legW * 0.85, P.legW * 0.62]), R.anaco ?? pantal, ld, P.legW * 0.2, lw, rim);
@@ -364,6 +377,7 @@ export function dibujar(ctx: Ctx, L: Look, pj: Personaje, p: Pose, ld: number, p
     }, pantal, ld, P.legW * 0.2, lw, rim);
   }
   if (base !== "sentado") for (const g of legOrder) {
+    if (R.anaco && base === "talones") { pie(ctx, L, g.A, -dirX * 0.6, footL * 0.85, calz, calzC, skin, ld, lw); continue; }
     if (R.anaco && base !== "rodillas") { pie(ctx, L, g.A, g.dir, footL, calz, calzC, skin, ld, lw); continue; }
     if (R.anaco && base === "rodillas") { pie(ctx, L, g.A, -dirX * 0.2, footL * 0.9, calz, calzC, skin, ld, lw); continue; }
     drawLeg(g);
@@ -372,10 +386,10 @@ export function dibujar(ctx: Ctx, L: Look, pj: Personaje, p: Pose, ld: number, p
   // falda larga (anaco)
   if (R.anaco) {
     const top = Y(P.hipY - HH * 0.3);
-    const kneel = base === "rodillas", sit = base === "sentado";
+    const kneel = base === "rodillas" || base === "talones", sit = base === "sentado";
     const hem = kneel ? -P.legW * 0.1 : sit ? -P.legW * 0.3 : -P.legW * 1.15;
     const hw = kneel ? P.hipW * 1.75 : sit ? P.hipW * 1.8 : P.hipW * 1.35 + wind * P.hipW * 0.1;
-    const cx = kneel ? dirX * P.thigh * 0.06 : 0;
+    const cx = base === "talones" ? dirX * P.thigh * (0.12 + Math.abs(giro) * 0.3) : kneel ? dirX * P.thigh * 0.06 : 0;
     const skirt = () => {
       ctx.moveTo(-P.hipW * 0.82, top); ctx.lineTo(P.hipW * 0.82, top);
       ctx.bezierCurveTo(P.hipW * 1.12, top + (hem - top) * 0.3, cx + hw * 0.95 + sway(P.hipW * 0.2, 1), hem - (hem - top) * 0.3, cx + hw + sway(P.hipW * 0.3, 2), hem);

@@ -21,7 +21,7 @@ El comando hace voz → tiempos → audio → render → mp4 final en `out/<nomb
   import { personaje, dibujar, corona } from "../../personajes";
   const JUANITO = personaje({ edad: 15, sexo: "h", pelo: { estilo: "corto" },
     ropa: { poncho: "#b8343a", ponchoFranja: "#e8b64a", pantalon: "#45383a", calzado: "alpargatas" } });
-  // origen en los pies, el personaje mide 1000 unidades; las manos van a puntos [x, y] (y negativa = arriba)
+  // bases: "pie" | "camina" | "rodillas" | "talones" | "sentado"; origen en los pies, el personaje mide 1000 unidades; las manos van a puntos [x, y] (y negativa = arriba)
   dibujar(ctx, L, JUANITO, { base: "pie", gesto: "triste", manoI: [-60, -480], manoD: [60, -480] }, luz, escala);
   ```
 
