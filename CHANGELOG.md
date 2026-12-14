@@ -1,5 +1,11 @@
 # Cambios
 
+## 2026-12-13 — Blender, etapa 1: cara anime
+- `proyecto/blender/cara.py`: cabeza anime en 3D hecha con código. La cara se pinta con numpy (ojos con iris en degradado, pupila, dos brillos, párpado grueso con pestaña, cejas, nariz, boca, rubor y lágrimas) y se proyecta de frente sobre la cabeza: los ojos quedan dentro de la cara. Seis gestos: neutral, sonrisa, triste, llora, ojos cerrados y sorpresa.
+- Pelo con volumen: casco y mechones aplanados contra el cráneo que caen con la gravedad (flequillo, lados, nuca y un par de puntas despeinadas).
+- `comun.py` reúne las piezas compartidas del motor (materiales cel, contorno, formas, luz, cámara, render). Hoja de ruta en `proyecto/blender/README.md`.
+- Probar: `blender --background --python blender/caras_demo.py -- out/blender/caras.png`.
+
 ## 2026-12-13 — Experimento: Blender
 - `proyecto/blender/juanito.py`: primera prueba de personajes en 3D hechos solo con código (Blender 5 por Python). Juanito de pie y sobre los talones, con sombreado anime (cel de dos tonos), contorno negro (casco invertido) y poncho "drapeado" sobre los hombros con su franja.
 - Se ejecuta con `blender --background --python blender/juanito.py -- salida.png`, o con `python blender/juanito.py -- salida.png` si está instalado el módulo `bpy`. Tarda unos 30 s por cuadro sin tarjeta gráfica.
