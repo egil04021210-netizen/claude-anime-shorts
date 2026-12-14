@@ -1,5 +1,12 @@
 # Cambios
 
+## 2026-12-13 — v1.13
+- **Personajes con volumen (ya no se ven planos).** Encima del color cel, cada pieza lleva un degradado suave que la redondea: luz del lado de la luz y oclusión en los bordes del lado contrario.
+  - Brazos y piernas: núcleo de sombra difuso y un brillo a lo largo (se ven cilíndricos).
+  - Poncho: pliegues como valles de sombra con filo de luz, y la tela se dobla sobre los brazos.
+  - Cara: el flequillo da sombra en la frente, sombra suave bajo la boca y bajo la barbilla en el cuello; la cabeza oscurece el pecho.
+- `volumen(0)` vuelve al cel plano de antes; `volumen(1)` es el valor normal.
+
 ## 2026-12-13 — v1.12
 - **Nueva pose `talones`:** de rodillas sentado sobre los talones, con los muslos hacia adelante y los pies bajo la cadera; se ve natural de frente y de tres cuartos (el muslo se acorta con el giro). Con anaco, la falda se abre sobre las piernas.
 - «El huerfanito» usa `talones` en todas las escenas de rodillas (la madre con Juanito, la caída, la noche y el final).

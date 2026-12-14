@@ -142,6 +142,68 @@ function tube(ctx: Ctx, pts: P2[], ws: number[]) {
 
 const lerp2 = (a: P2, b: P2, u: number): P2 => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
 
+// ------------------------------------------------------------------------------------------------ volumen
+// Lo que quita lo "plano": encima del color cel va un degradado suave que redondea la forma (luz del lado de ld,
+// oclusión en los bordes del lado contrario y abajo), y después se repasa la línea.
+type Caja = [number, number, number, number];                 // centro x, centro y, radio x, radio y
+let VOL = 1;                                                   // intensidad global (0 = cel plano de antes)
+function vol(ctx: Ctx, path: () => void, b: Caja, ld: number, k = 1) {
+  if (VOL <= 0) return;
+  const [cx, cy, rx, ry] = b, Rr = Math.max(rx, ry, 1e-3);
+  ctx.save(); ctx.beginPath(); path(); ctx.clip();
+  ctx.translate(cx, cy); ctx.scale(rx / Rr, ry / Rr);
+  const g = ctx.createRadialGradient(ld * Rr * 0.38, -Rr * 0.4, Rr * 0.04, -ld * Rr * 0.1, Rr * 0.05, Rr * 1.12);
+  const a = k * VOL;
+  g.addColorStop(0, `rgba(255,248,236,${0.26 * a})`);
+  g.addColorStop(0.35, `rgba(255,248,236,${0.06 * a})`);
+  g.addColorStop(0.62, "rgba(60,30,70,0)");
+  g.addColorStop(0.88, `rgba(60,30,70,${0.16 * a})`);
+  g.addColorStop(1, `rgba(50,20,60,${0.34 * a})`);
+  ctx.fillStyle = g; ctx.fillRect(-Rr * 3, -Rr * 3, Rr * 6, Rr * 6);
+  ctx.restore();
+}
+function cajaDe(pts: P2[], ws: number[]): Caja {
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  pts.forEach((q, i) => { const w = ws[i] / 2; x0 = Math.min(x0, q[0] - w); x1 = Math.max(x1, q[0] + w); y0 = Math.min(y0, q[1] - w); y1 = Math.max(y1, q[1] + w); });
+  return [(x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2];
+}
+/** cel + volumen + línea encima */
+function celV(ctx: Ctx, L: Look, path: () => void, base: string, ld: number, off: number, lw: number, rim: number, b: Caja, k = 1) {
+  cel(ctx, L, path, base, ld, off, lw, rim, false);
+  vol(ctx, path, b, ld, k);
+  ctx.beginPath(); path(); ctx.lineWidth = lw; ctx.strokeStyle = L.line; ctx.lineJoin = "round"; ctx.stroke();
+}
+/** tubo (brazo, pierna) con volumen: además del degradado, una banda de luz a lo largo del lado iluminado */
+function tuboV(ctx: Ctx, L: Look, pts: P2[], ws: number[], base: string, ld: number, off: number, lw: number, rim: number) {
+  const path = () => tube(ctx, pts, ws);
+  cel(ctx, L, path, base, ld, off, lw, rim, false);
+  if (VOL > 0) {
+    ctx.save(); ctx.beginPath(); path(); ctx.clip();
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    const band = (dx: number, wmul: number, col: string) => {
+      ctx.beginPath();
+      pts.forEach((q, i) => { const a = pts[Math.max(0, i - 1)], c = pts[Math.min(pts.length - 1, i + 1)]; let nx = -(c[1] - a[1]), ny = c[0] - a[0]; const d = Math.hypot(nx, ny) || 1; nx /= d; ny /= d; if (nx * ld < 0) { nx = -nx; ny = -ny; } const x = q[0] + nx * ws[i] * dx, y = q[1] + ny * ws[i] * dx; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+      ctx.lineWidth = Math.min(...ws) * wmul; ctx.strokeStyle = col; ctx.stroke();
+    };
+    const wm = Math.min(...ws), sc = Math.abs(ctx.getTransform().a) || 1;
+    ctx.filter = `blur(${Math.max(1, wm * 0.22 * sc).toFixed(1)}px)`;   // bordes difusos: volumen, no rayas
+    band(-0.55, 0.7, `rgba(50,20,60,${0.22 * VOL})`);         // núcleo de sombra del lado contrario
+    band(0.2, 0.35, `rgba(255,248,236,${0.13 * VOL})`);       // brillo suave del lado de la luz
+    ctx.filter = "none";
+    ctx.restore();
+  }
+  ctx.beginPath(); path(); ctx.lineWidth = lw; ctx.strokeStyle = L.line; ctx.lineJoin = "round"; ctx.stroke();
+}
+/** sombra suave proyectada (manchas de oclusión) */
+function sombraSuave(ctx: Ctx, x: number, y: number, rx: number, ry: number, a: number) {
+  if (VOL <= 0) return;
+  ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx);
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+  g.addColorStop(0, `rgba(50,20,60,${a * VOL})`); g.addColorStop(1, "rgba(50,20,60,0)");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, rx, 0, TAU); ctx.fill(); ctx.restore();
+}
+export function volumen(v: number) { VOL = v; }
+
 // ------------------------------------------------------------------------------------------------ partes
 function mano(ctx: Ctx, L: Look, W: P2, dir: number, len: number, abierta: boolean, skin: string, ld: number, lw: number, side: number) {
   // W = muñeca, dir = ángulo del antebrazo; palma ovalada + pulgar; abierta = cuatro dedos separados
@@ -328,17 +390,17 @@ export function dibujar(ctx: Ctx, L: Look, pj: Personaje, p: Pose, ld: number, p
   const drawLeg = (g: Leg) => {
     if (base === "talones") {
       pie(ctx, L, g.A, -dirX * 0.6, footL * 0.85, calz, calzC, skin, ld, lw);           // planta asomando bajo la cadera
-      cel(ctx, L, () => tube(ctx, [g.A, g.K], [P.legW * 0.7, P.legW * 0.82]), R.anaco ?? pantal, ld, P.legW * 0.2, lw, rim);
-      cel(ctx, L, () => tube(ctx, [g.H, lerp2(g.H, g.K, 0.55), g.K], [P.legW * 1.2, P.legW * 1.08, P.legW * 0.92]), R.anaco ?? pantal, ld, P.legW * 0.22, lw, rim);
+      tuboV(ctx, L, [g.A, g.K], [P.legW * 0.7, P.legW * 0.82], R.anaco ?? pantal, ld, P.legW * 0.2, lw, rim);
+      tuboV(ctx, L, [g.H, lerp2(g.H, g.K, 0.55), g.K], [P.legW * 1.2, P.legW * 1.08, P.legW * 0.92], R.anaco ?? pantal, ld, P.legW * 0.22, lw, rim);
       return;
     }
     if (base === "rodillas") {
       pie(ctx, L, g.A, -dirX * 0.2, footL * 0.9, calz, calzC, skin, ld, lw);           // planta asomando atrás
-      cel(ctx, L, () => tube(ctx, [g.K, g.A], [P.legW * 0.85, P.legW * 0.62]), R.anaco ?? pantal, ld, P.legW * 0.2, lw, rim);
-      cel(ctx, L, () => tube(ctx, [g.H, g.K], [P.legW * 1.12, P.legW * 0.9]), R.anaco ?? pantal, ld, P.legW * 0.22, lw, rim);
+      tuboV(ctx, L, [g.K, g.A], [P.legW * 0.85, P.legW * 0.62], R.anaco ?? pantal, ld, P.legW * 0.2, lw, rim);
+      tuboV(ctx, L, [g.H, g.K], [P.legW * 1.12, P.legW * 0.9], R.anaco ?? pantal, ld, P.legW * 0.22, lw, rim);
       return;
     }
-    cel(ctx, L, () => tube(ctx, [g.H, g.K, g.A], [P.legW * 1.1, P.legW * 0.86, P.legW * 0.66]), pantal, ld, P.legW * 0.22, lw, rim);
+    tuboV(ctx, L, [g.H, g.K, g.A], [P.legW * 1.1, P.legW * 0.86, P.legW * 0.66], pantal, ld, P.legW * 0.22, lw, rim);
     if (R.pantalon) { // basta un poco arremangada
       const a = Math.atan2(g.A[1] - g.K[1], g.A[0] - g.K[0]) + Math.PI / 2, b = lerp2(g.K, g.A, 0.84);
       ctx.strokeStyle = shC(L, pantal); ctx.lineWidth = lw * 1.3;
@@ -351,7 +413,7 @@ export function dibujar(ctx: Ctx, L: Look, pj: Personaje, p: Pose, ld: number, p
   const armTube = (a: typeof arms[0], from: number) => { // brazo de una pieza (sin costuras en el codo); from > 0 empieza más abajo
     const camisa = R.camisa ?? "#f7f1e3";
     const S2 = lerp2(a.S, a.E, from);
-    cel(ctx, L, () => tube(ctx, [S2, a.E, a.W], [P.armW * (1.05 - from * 0.1), P.armW * 0.92, P.armW * 0.82]), camisa, ld, P.armW * 0.24, lw, rim);
+    tuboV(ctx, L, [S2, a.E, a.W], [P.armW * (1.05 - from * 0.1), P.armW * 0.92, P.armW * 0.82], camisa, ld, P.armW * 0.24, lw, rim);
     const dir = Math.atan2(a.W[1] - a.E[1], a.W[0] - a.E[0]);
     const c = lerp2(a.E, a.W, 0.88), nx = -Math.sin(dir), ny = Math.cos(dir);
     ctx.strokeStyle = shC(L, camisa); ctx.lineWidth = lw * 1.2; // puño
@@ -397,7 +459,7 @@ export function dibujar(ctx: Ctx, L: Look, pj: Personaje, p: Pose, ld: number, p
       ctx.bezierCurveTo(cx - hw * 0.95 + sway(P.hipW * 0.2, 5), hem - (hem - top) * 0.3, -P.hipW * 1.12, top + (hem - top) * 0.3, -P.hipW * 0.82, top);
       ctx.closePath();
     };
-    cel(ctx, L, skirt, R.anaco, ld, P.hipW * 0.32, lw, rim);
+    celV(ctx, L, skirt, R.anaco, ld, P.hipW * 0.32, lw, rim, [cx, (top + hem) / 2, hw, (hem - top) / 2]);
     ctx.save(); ctx.beginPath(); skirt(); ctx.clip();
     ctx.strokeStyle = alpha(shC(L, R.anaco), 0.9); ctx.lineWidth = lw * 1.2;
     for (const u of [-0.5, 0.05, 0.55]) { ctx.beginPath(); ctx.moveTo(u * P.hipW * 0.7, top + HH * 0.1); ctx.quadraticCurveTo(cx + u * hw * 0.8, (top + hem) / 2, cx + u * hw, hem); ctx.stroke(); }
@@ -424,7 +486,7 @@ export function dibujar(ctx: Ctx, L: Look, pj: Personaje, p: Pose, ld: number, p
   };
   // brazos: con poncho/chalina van debajo; sin cobertor, encima del torso
   if (cubre) for (const a of arms) fullArm(a);
-  cel(ctx, L, torso, camisa, ld, HW * 0.1, lw, rim);
+  celV(ctx, L, torso, camisa, ld, HW * 0.1, lw, rim, [tx, (shY + waist) / 2, P.shW * 1.15, (waist - shY) / 2 + HH * 0.1]);
   if (R.anaco && base !== "sentado") { // faja tejida en la cintura
     const fy = Y(P.hipY - HH * 0.3), fh = HH * 0.13, fw = P.hipW * 0.86;
     const faja = () => { ctx.moveTo(-fw + tx * 0.6, fy - fh * 0.5); ctx.quadraticCurveTo(tx * 0.6, fy - fh * 0.35, fw + tx * 0.6, fy - fh * 0.5); ctx.lineTo(fw * 1.04 + tx * 0.6, fy + fh * 0.5); ctx.quadraticCurveTo(tx * 0.6, fy + fh * 0.65, -fw * 1.04 + tx * 0.6, fy + fh * 0.5); ctx.closePath(); };
@@ -465,11 +527,27 @@ export function dibujar(ctx: Ctx, L: Look, pj: Personaje, p: Pose, ld: number, p
       ctx.bezierCurveTo(sh1[0] - P.armW * 0.55, sh1[1] - HH * 0.13, neck[0] + HW * 0.36, neck[1] + HH * 0.05, neck[0] + HW * 0.19, neck[1] + HH * 0.02);
       ctx.closePath();
     };
-    cel(ctx, L, ponchoPath, R.poncho, ld, HW * 0.14, lw, rim);
+    celV(ctx, L, ponchoPath, R.poncho, ld, HW * 0.14, lw, rim, [tx, (shY + hemY) / 2, Math.max(Math.abs(c0[0] - tx), Math.abs(c1[0] - tx)), (hemY - shY) / 2 + HH * 0.12]);
     ctx.save(); ctx.beginPath(); ponchoPath(); ctx.clip();
-    ctx.strokeStyle = alpha(shC(L, R.poncho), 0.95); ctx.lineWidth = lw * 1.4; // pliegues desde los hombros
+    // pliegues desde los hombros: cada uno es un valle de sombra difusa con un filo de luz al lado (tela con cuerpo)
+    const sc = Math.abs(ctx.getTransform().a) || 1;
+    const pliegue = (S: P2, c: P2, dx: number) => { ctx.beginPath(); ctx.moveTo(S[0] * 0.55 + neck[0] * 0.45 + dx, S[1] + HH * 0.04); ctx.quadraticCurveTo(S[0] * 0.75 + c[0] * 0.1 + dx, (S[1] + hemY) / 2, (c[0] * 0.55 + tx * 0.45) + dx * 1.6, hemY); };
     for (const [S, c] of [[sh0, c0], [sh1, c1]] as [P2, P2][]) {
-      ctx.beginPath(); ctx.moveTo(S[0] * 0.55 + neck[0] * 0.45, S[1] + HH * 0.04); ctx.quadraticCurveTo(S[0] * 0.75 + c[0] * 0.1, (S[1] + hemY) / 2, (c[0] * 0.55 + tx * 0.45), hemY); ctx.stroke();
+      if (VOL > 0) {
+        ctx.filter = `blur(${Math.max(1, HW * 0.05 * sc).toFixed(1)}px)`;
+        pliegue(S, c, 0); ctx.strokeStyle = `rgba(50,15,40,${0.3 * VOL})`; ctx.lineWidth = HW * 0.16; ctx.stroke();
+        pliegue(S, c, ld * HW * 0.11); ctx.strokeStyle = `rgba(255,240,230,${0.16 * VOL})`; ctx.lineWidth = HW * 0.07; ctx.stroke();
+        ctx.filter = "none";
+      }
+      pliegue(S, c, 0); ctx.strokeStyle = alpha(shC(L, R.poncho), 0.8); ctx.lineWidth = lw * 1.1; ctx.stroke();
+    }
+    if (VOL > 0) { // la tela se dobla sobre los brazos: sombra difusa a lo largo de cada costado
+      ctx.filter = `blur(${Math.max(1, HW * 0.08 * sc).toFixed(1)}px)`;
+      for (const [S, c] of [[sh0, c0], [sh1, c1]] as [P2, P2][]) {
+        ctx.beginPath(); ctx.moveTo(S[0], S[1]); ctx.quadraticCurveTo(S[0] + (c[0] - S[0]) * 0.2, (S[1] + c[1]) / 2, c[0], c[1]);
+        ctx.strokeStyle = `rgba(50,15,40,${(Math.sign(S[0] - tx) === -Math.sign(ld) ? 0.35 : 0.14) * VOL})`; ctx.lineWidth = HW * 0.3; ctx.stroke();
+      }
+      ctx.filter = "none";
     }
     if (R.ponchoFranja) { // dos franjas paralelas al borde
       ctx.strokeStyle = litC(L, R.ponchoFranja); ctx.lineWidth = HH * 0.028;
@@ -510,7 +588,7 @@ export function dibujar(ctx: Ctx, L: Look, pj: Personaje, p: Pose, ld: number, p
       ctx.quadraticCurveTo(neck[0], neck[1] + HH * 0.2, neck[0] - HW * 0.24, neck[1] + HH * 0.02);
       ctx.closePath();
     };
-    cel(ctx, L, sh, R.chalina, ld, HW * 0.1, lw, rim);
+    celV(ctx, L, sh, R.chalina, ld, HW * 0.1, lw, rim, [neck[0], (shY + knot[1]) / 2, P.shW * 1.35, HH * 0.4]);
     if (R.chalinaFranja) {
       ctx.save(); ctx.beginPath(); sh(); ctx.clip();
       ctx.strokeStyle = alpha(litC(L, R.chalinaFranja), 0.85); ctx.lineWidth = HH * 0.016;
@@ -534,7 +612,7 @@ export function dibujar(ctx: Ctx, L: Look, pj: Personaje, p: Pose, ld: number, p
   // sentado: rodillas delante, con los brazos abrazándolas
   if (base === "sentado") { // espinillas delante (las rodillas arriba) y los brazos rodeándolas
     for (const g of legOrder) {
-      cel(ctx, L, () => tube(ctx, [g.K, g.A], [P.legW * 1.15, P.legW * 0.72]), pantal, ld, P.legW * 0.22, lw, rim);
+      tuboV(ctx, L, [g.K, g.A], [P.legW * 1.15, P.legW * 0.72], pantal, ld, P.legW * 0.22, lw, rim);
       pie(ctx, L, g.A, g.dir, footL, calz, calzC, skin, ld, lw);
     }
     for (const a of arms) forearm(a, 0.35);
@@ -548,7 +626,13 @@ export function dibujar(ctx: Ctx, L: Look, pj: Personaje, p: Pose, ld: number, p
   }
 
   // ---------------------------------------------------------------- cuello y cabeza
-  cel(ctx, L, () => tube(ctx, [[neck[0], shY + HH * 0.02], [neck[0] + tx * 0.2, neck[1] - HH * 0.12]], [HW * 0.27, HW * 0.24]), skin, ld, HW * 0.06, lw);
+  sombraSuave(ctx, neck[0] + ld * HW * 0.04, shY + HH * 0.07, HW * 0.42, HH * 0.1, 0.32);       // la cabeza oscurece el pecho
+  const cuello = () => tube(ctx, [[neck[0], shY + HH * 0.02], [neck[0] + tx * 0.2, neck[1] - HH * 0.12]], [HW * 0.27, HW * 0.24]);
+  cel(ctx, L, cuello, skin, ld, HW * 0.06, lw, 0, false);
+  ctx.save(); ctx.beginPath(); cuello(); ctx.clip();
+  sombraSuave(ctx, neck[0], neck[1] - HH * 0.06, HW * 0.26, HH * 0.13, 0.75);                      // sombra de la barbilla en el cuello
+  ctx.restore();
+  ctx.beginPath(); cuello(); ctx.lineWidth = lw; ctx.strokeStyle = L.line; ctx.stroke();
   ctx.save(); headTf();
   cabeza(ctx, L, pj, p, hx, hy, HW, HH, skin, pelo, peloHi, ld, lw, rim, giro, up, t, wind);
   ctx.restore();
@@ -583,7 +667,11 @@ function cabeza(ctx: Ctx, L: Look, pj: Personaje, p: Pose, hx: number, hy: numbe
     ctx.bezierCurveTo(hx - jawW * 1.08 + fx * 0.3, chinY - HH * 0.13, hx - rc * nearL, cy + rc * 0.62, hx - rc, cy);
     ctx.closePath();
   };
-  cel(ctx, L, face, skin, ld, HW * 0.09, lw, rim * 0.8);
+  celV(ctx, L, face, skin, ld, HW * 0.09, lw, rim * 0.8, [hx + fx * 0.3, (cy - rc + chinY) / 2 + HH * 0.05, rc * 1.05, (chinY - cy + rc) / 2], 1.1);
+  ctx.save(); ctx.beginPath(); face(); ctx.clip();                       // el flequillo da sombra en la frente
+  sombraSuave(ctx, hx + fx - ld * HW * 0.05, cy - rc * 0.12, rc * 1.15, rc * 0.42, 0.42);
+  sombraSuave(ctx, hx + fx * 0.9, chinY - HH * 0.02, rc * 0.5, HH * 0.06, 0.18);    // bajo la boca/barbilla
+  ctx.restore();
 
   // ojos
   const gesto = p.gesto ?? "neutral";
@@ -735,7 +823,7 @@ function cabeza(ctx: Ctx, L: Look, pj: Personaje, p: Pose, hx: number, hy: numbe
     ctx.closePath();
   };
   const piezas = est === "corto" ? cortoPiezas() : [fr];
-  for (const pz of piezas) cel(ctx, L, pz, pelo, ld, HW * 0.035, lw, rim);
+  for (const pz of piezas) celV(ctx, L, pz, pelo, ld, HW * 0.035, lw, rim, [hx, hy - HH * 0.2, HW * 0.62, HH * 0.5], 0.7);
   // brillo del cabello (anillo) y mechas
   ctx.save(); ctx.beginPath(); piezas[est === "corto" ? 6 : 0](); ctx.clip();
   ctx.fillStyle = alpha(litC(L, peloHi), 0.55); // brillo: unas pocas manchas en forma de hoja sobre el anillo
