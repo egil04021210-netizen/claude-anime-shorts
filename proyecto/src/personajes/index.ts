@@ -27,22 +27,23 @@ export type Spec = {
   sexo: "h" | "m";
   piel?: string;
   ojos?: string;
-  pelo: { estilo: Peinado; color?: string; lado?: 1 | -1 };   // lado: hombro por el que cae la trenza
+  pelo: { estilo: Peinado; color?: string; lado?: 1 | -1; trenza?: boolean };   // lado: hombro de la trenza; trenza: también con pelo corto (hombres de Otavalo y Saraguro)
   ropa: {
     camisa?: string;                       // camisa o blusa (mangas y cuello)
-    poncho?: string; ponchoFranja?: string; ponchoLargo?: number;
+    poncho?: string; ponchoFranja?: string; ponchoLargo?: number; ponchoRayas?: string; ponchoBorde?: string;
     chalina?: string; chalinaFranja?: string;
     anaco?: string; anacoFranja?: string; faja?: string; fajaFranja?: string;  // falda larga y faja tejida
     pantalon?: string;
     calzado?: "descalzo" | "alpargatas" | "botas"; calzadoColor?: string;
   };
+  accesorios?: { sombrero?: string; sombreroCinta?: string; collar?: string; aretes?: string };   // sombrero de paño, collar de cuentas, aretes
 };
 
 export type Personaje = Spec & { P: ReturnType<typeof proporciones>; C: Required<Colores> };
 type Colores = { piel: string; ojos: string; pelo: string; peloBrillo: string };
 
 function proporciones(edad: number, sexo: "h" | "m") {
-  const heads = edad <= 4 ? 3.7 : edad <= 8 ? 4.5 : edad <= 12 ? 5.0 : edad <= 16 ? 5.5 : 6.0;  // cabezas grandes (anime)
+  const heads = edad <= 4 ? 3.9 : edad <= 8 ? 4.8 : edad <= 12 ? 5.4 : edad <= 16 ? 6.0 : 6.6;  // según la guía de estilo (referencias/guia_cuerpos.jpg)
   const hH = 1000 / heads;                                   // alto de la cabeza (coronilla-barbilla)
   const nino = edad <= 10;
   const hW = hH * (edad <= 4 ? 0.92 : nino ? 0.86 : 0.8);    // ancho de la cabeza
@@ -59,8 +60,8 @@ function proporciones(edad: number, sexo: "h" | "m") {
     edad, nino, hH, hW, chin, shY, shW, hipW, hipY, crotch,
     upper: arm * 0.52, fore: arm * 0.48, hand: hH * (nino ? 0.27 : 0.31),
     thigh: leg * 0.5, shin: leg * 0.5,
-    armW: hW * (edad <= 4 ? 0.38 : nino ? 0.36 : sexo === "m" ? 0.31 : 0.34), legW: hipW * (edad <= 4 ? 0.95 : 0.86),
-    eye: hW * (edad <= 4 ? 0.19 : nino ? 0.18 : sexo === "m" ? 0.16 : 0.165),
+    armW: hW * (edad <= 4 ? 0.38 : nino ? 0.36 : sexo === "m" ? 0.31 : 0.34), legW: hipW * (edad <= 4 ? 0.95 : 0.95),
+    eye: hW * (edad <= 4 ? 0.19 : nino ? 0.175 : sexo === "m" ? 0.15 : 0.145),
   };
 }
 
@@ -347,7 +348,7 @@ export function dibujar(ctx: Ctx, L: Look, pj: Personaje, p: Pose, ld: number, p
     if (t0) T = [t0[0], t0[1] + bob];
     else {
       const swing = base === "camina" ? -Math.sin(ph + (s > 0 ? 0 : Math.PI)) * P.upper * 0.4 * (Math.abs(giro) + 0.2) * dirX : 0;
-      T = [S[0] + s * P.armW * 0.15 + swing, S[1] + (P.upper + P.fore) * 0.97];
+      T = [S[0] + s * P.armW * 0.05 + swing, S[1] + (P.upper + P.fore) * 0.93];   // brazo relajado, con el codo apenas doblado
     }
     const [E, W] = ik(S, T, P.upper, P.fore, s > 0 ? -1 : 1);
     return { s, S, E, W };
@@ -386,7 +387,7 @@ export function dibujar(ctx: Ctx, L: Look, pj: Personaje, p: Pose, ld: number, p
   // ---------------------------------------------------------------- piezas
   const pantal = R.pantalon ?? "#4b3b3a";
   const calz = R.calzado ?? "descalzo", calzC = R.calzadoColor ?? "#8a6a48";
-  const footL = P.legW * 1.25;
+  const footL = P.legW * 1.45;
   const drawLeg = (g: Leg) => {
     if (base === "talones") {
       pie(ctx, L, g.A, -dirX * 0.6, footL * 0.85, calz, calzC, skin, ld, lw);           // planta asomando bajo la cadera
@@ -506,11 +507,11 @@ export function dibujar(ctx: Ctx, L: Look, pj: Personaje, p: Pose, ld: number, p
 
   // poncho: cae de los hombros en forma de A y cubre los brazos; sus esquinas se levantan con los codos
   if (R.poncho) {
-    const len = (-P.shY - P.crotch) * 0.8 * (R.ponchoLargo ?? 1) + HH * 0.15;
+    const len = (-P.shY - P.crotch) * 0.72 * (R.ponchoLargo ?? 1) + HH * 0.12;   // hasta la cadera, como en la guía
     const hemY = shY + len + sway(HH * 0.02, 3);
     const side = (a: typeof arms[0]): [P2, P2] => {
       const s = a.s;
-      const hang: P2 = [a.S[0] + s * (P.armW * 1.2 + len * 0.19), hemY - HH * 0.05];
+      const hang: P2 = [a.S[0] + s * (P.armW * 0.95 + len * 0.13), hemY - HH * 0.05];
       const elb: P2 = [a.E[0] + s * P.armW * 0.6, a.E[1] + P.armW * 0.5];
       const raise = 0.5 * clamp((hang[1] - elb[1]) / (len * 0.55), 0, 1);
       return [[a.S[0] + s * P.armW * 0.75, a.S[1] + HH * 0.16], lerp2(hang, elb, raise)];
@@ -548,6 +549,16 @@ export function dibujar(ctx: Ctx, L: Look, pj: Personaje, p: Pose, ld: number, p
         ctx.strokeStyle = `rgba(50,15,40,${(Math.sign(S[0] - tx) === -Math.sign(ld) ? 0.35 : 0.14) * VOL})`; ctx.lineWidth = HW * 0.3; ctx.stroke();
       }
       ctx.filter = "none";
+    }
+    if (R.ponchoRayas) { // poncho de rayas verticales (como el del abuelo)
+      ctx.strokeStyle = alpha(litC(L, R.ponchoRayas), 0.85);
+      for (let i = -9; i <= 9; i++) {
+        const x = tx + i * HW * 0.13; ctx.lineWidth = HW * (i % 3 === 0 ? 0.07 : 0.03);
+        ctx.beginPath(); ctx.moveTo(x * 0.6 + neck[0] * 0.4, shY); ctx.quadraticCurveTo(x * 0.9, (shY + hemY) / 2, x * 1.15, hemY + HH * 0.1); ctx.stroke();
+      }
+    }
+    if (R.ponchoBorde) { // ribete de color por todo el borde
+      ctx.beginPath(); ponchoPath(); ctx.strokeStyle = litC(L, R.ponchoBorde); ctx.lineWidth = HW * 0.2; ctx.stroke();
     }
     if (R.ponchoFranja) { // dos franjas paralelas al borde
       ctx.strokeStyle = litC(L, R.ponchoFranja); ctx.lineWidth = HH * 0.028;
@@ -604,6 +615,19 @@ export function dibujar(ctx: Ctx, L: Look, pj: Personaje, p: Pose, ld: number, p
     }, R.chalina, ld, HH * 0.02, lw);
   }
 
+  const acc = pj.accesorios ?? {};
+  if (acc.collar) { // varias vueltas de cuentas alrededor del cuello
+    const cc = litC(L, acc.collar), csh = shC(L, acc.collar);
+    for (let v = 0; v < 3; v++) {
+      const r = HW * (0.24 + v * 0.07), cyC = neck[1] + HH * (0.08 + v * 0.045), nB = 9 + v * 3;
+      for (let i = 0; i <= nB; i++) {
+        const a = Math.PI * (0.12 + 0.76 * i / nB), x = neck[0] + Math.cos(a) * r * 1.25, y = cyC + Math.sin(a) * r * 0.55;
+        const rb = HW * 0.032;
+        ctx.fillStyle = csh; ctx.beginPath(); ctx.arc(x, y, rb, 0, TAU); ctx.fill();
+        ctx.fillStyle = cc; ctx.beginPath(); ctx.arc(x - ld * rb * 0.25, y - rb * 0.25, rb * 0.72, 0, TAU); ctx.fill();
+      }
+    }
+  }
   // brazos sin cobertor, o antebrazos que salen por delante del poncho/chalina
   for (const a of arms) {
     if (!cubre) fullArm(a);
@@ -627,7 +651,7 @@ export function dibujar(ctx: Ctx, L: Look, pj: Personaje, p: Pose, ld: number, p
 
   // ---------------------------------------------------------------- cuello y cabeza
   sombraSuave(ctx, neck[0] + ld * HW * 0.04, shY + HH * 0.07, HW * 0.42, HH * 0.1, 0.32);       // la cabeza oscurece el pecho
-  const cuello = () => tube(ctx, [[neck[0], shY + HH * 0.02], [neck[0] + tx * 0.2, neck[1] - HH * 0.12]], [HW * 0.27, HW * 0.24]);
+  const cuello = () => tube(ctx, [[neck[0], shY + HH * 0.02], [neck[0] + tx * 0.2, neck[1] - HH * 0.12]], [HW * 0.34, HW * 0.31]);
   cel(ctx, L, cuello, skin, ld, HW * 0.06, lw, 0, false);
   ctx.save(); ctx.beginPath(); cuello(); ctx.clip();
   sombraSuave(ctx, neck[0], neck[1] - HH * 0.06, HW * 0.26, HH * 0.13, 0.75);                      // sombra de la barbilla en el cuello
@@ -672,6 +696,16 @@ function cabeza(ctx: Ctx, L: Look, pj: Personaje, p: Pose, hx: number, hy: numbe
   sombraSuave(ctx, hx + fx - ld * HW * 0.05, cy - rc * 0.12, rc * 1.15, rc * 0.42, 0.42);
   sombraSuave(ctx, hx + fx * 0.9, chinY - HH * 0.02, rc * 0.5, HH * 0.06, 0.18);    // bajo la boca/barbilla
   ctx.restore();
+  if (P.edad >= 55) { // arrugas: frente, patas de gallo y surcos junto a la boca
+    const k = clamp((P.edad - 50) / 25);
+    ctx.strokeStyle = alpha(shC(L, skin), 0.55 + 0.35 * k); ctx.lineWidth = lw * 0.8; ctx.lineCap = "round";
+    for (let i = 0; i < 3; i++) { const y = cy - rc * (0.12 - i * 0.1); ctx.beginPath(); ctx.moveTo(hx + fx - rc * 0.38, y); ctx.quadraticCurveTo(hx + fx, y - rc * 0.06, hx + fx + rc * 0.38, y); ctx.stroke(); }
+    for (const sd of [-1, 1]) {
+      const ex = hx + fx + sd * rc * 0.78, ey = cy + rc * 0.42;
+      for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(ex, ey + i * rc * 0.06); ctx.lineTo(ex + sd * rc * 0.13, ey + i * rc * 0.1); ctx.stroke(); }
+      ctx.beginPath(); ctx.moveTo(hx + fx + sd * rc * 0.22, cy + rc * 0.78); ctx.quadraticCurveTo(hx + fx + sd * rc * 0.36, cy + rc * 0.95, hx + fx + sd * rc * 0.3, cy + rc * 1.1); ctx.stroke();
+    }
+  }
 
   // ojos
   const gesto = p.gesto ?? "neutral";
@@ -835,10 +869,10 @@ function cabeza(ctx: Ctx, L: Look, pj: Personaje, p: Pose, hx: number, hy: numbe
   for (let i = 0; i < 6; i++) { const x = hx - rc * 0.6 + i * rc * 0.24; ctx.beginPath(); ctx.moveTo(hx + fx * 0.3, top + HH * 0.03); ctx.quadraticCurveTo(x, cy - rc * 0.6, x + rc * 0.05, cy - rc * 0.1); ctx.stroke(); }
   ctx.restore();
   // trenza sobre el hombro
-  if (est === "trenza") {
+  if (est === "trenza" || pj.pelo.trenza) {
     const s = pj.pelo.lado ?? 1;
     const pts: P2[] = [];
-    for (let i = 0; i < 9; i++) pts.push([hx + s * rc * (0.75 + i * 0.04) + sway(HH * 0.05, i) * (i / 9), cy + rc * 0.5 + i * HH * 0.11]);
+    for (let i = 0; i < 9; i++) pts.push([hx + s * rc * (1.02 + i * 0.035) + fx * 0.3 + sway(HH * 0.05, i) * (i / 9), cy + rc * 0.82 + i * HH * 0.105]);   // nace detrás de la oreja, no sobre la cara
     for (let i = 0; i < pts.length - 1; i++) {
       const [x, y] = pts[i];
       cel(ctx, L, () => { ctx.ellipse(x, y + HH * 0.05, HW * (0.13 - i * 0.006), HH * 0.075, s * 0.25, 0, TAU); }, pelo, ld, HW * 0.03, lw);
@@ -846,5 +880,31 @@ function cabeza(ctx: Ctx, L: Look, pj: Personaje, p: Pose, hx: number, hy: numbe
     const end = pts[pts.length - 1];
     ctx.fillStyle = litC(L, "#b8343a"); ctx.beginPath(); ctx.ellipse(end[0], end[1], HW * 0.07, HH * 0.03, 0, 0, TAU); ctx.fill(); // cinta
     ctx.strokeStyle = litC(L, pelo); ctx.lineWidth = HW * 0.06; ctx.beginPath(); ctx.moveTo(end[0], end[1]); ctx.lineTo(end[0] + sway(HH * 0.03, 12), end[1] + HH * 0.1); ctx.stroke();
+  }
+  const acc = pj.accesorios ?? {};
+  if (acc.aretes) for (const sd of [-1, 1]) { // aretes colgantes
+    const x = hx + sd * rc * (0.98 - Math.abs(giro) * 0.12) + fx * 0.3, y = cy + rc * 0.62;
+    if (Math.sign(giro) === -sd && Math.abs(giro) > 0.5) continue;
+    cel(ctx, L, () => { ctx.ellipse(x, y + HH * 0.05 + sway(HH * 0.005, sd), HW * 0.035, HH * 0.05, 0, 0, TAU); }, acc.aretes, ld, HW * 0.01, lw * 0.7);
+  }
+  if (acc.sombrero) { // sombrero de paño: ala ancha, copa con hendidura y cinta
+    const sc = acc.sombrero, bY = cy - rc * 0.5, tilt = giro * 0.06 + (p.inclina ?? 0) * 0.2;
+    const ala = () => { ctx.ellipse(hx + fx * 0.3, bY, rc * 1.62, rc * 0.3, tilt, 0, TAU); };
+    const copa = () => {
+      const w0 = rc * 1.08, w1 = rc * 0.9, h = rc * 0.95, x = hx + fx * 0.25;
+      ctx.moveTo(x - w0, bY); ctx.bezierCurveTo(x - w0, bY - h * 0.5, x - w1, bY - h * 0.9, x - w1 * 0.55, bY - h);
+      ctx.quadraticCurveTo(x, bY - h * 0.82, x + w1 * 0.55, bY - h);                          // hendidura de la copa
+      ctx.bezierCurveTo(x + w1, bY - h * 0.9, x + w0, bY - h * 0.5, x + w0, bY);
+      ctx.quadraticCurveTo(x, bY + rc * 0.12, x - w0, bY); ctx.closePath();
+    };
+    ctx.save(); ctx.beginPath(); face(); ctx.clip();                                       // el ala da sombra en la cara
+    sombraSuave(ctx, hx + fx, bY + rc * 0.25, rc * 1.3, rc * 0.45, 0.45); ctx.restore();
+    celV(ctx, L, ala, sc, ld, rc * 0.06, lw, rim, [hx, bY, rc * 1.62, rc * 0.3], 0.8);
+    celV(ctx, L, copa, sc, ld, rc * 0.14, lw, rim, [hx + fx * 0.25, bY - rc * 0.5, rc * 1.08, rc * 0.55], 1);
+    ctx.save(); ctx.beginPath(); copa(); ctx.clip();                                       // cinta
+    ctx.fillStyle = litC(L, acc.sombreroCinta ?? mix(sc, "#000000", 0.45));
+    ctx.beginPath(); ctx.moveTo(hx - rc * 1.3, bY - rc * 0.05); ctx.quadraticCurveTo(hx, bY + rc * 0.08, hx + rc * 1.3, bY - rc * 0.05);
+    ctx.lineTo(hx + rc * 1.3, bY - rc * 0.26); ctx.quadraticCurveTo(hx, bY - rc * 0.14, hx - rc * 1.3, bY - rc * 0.26); ctx.closePath(); ctx.fill();
+    ctx.restore();
   }
 }

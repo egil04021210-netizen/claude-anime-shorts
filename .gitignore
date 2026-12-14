@@ -8,3 +8,6 @@ ffmpeg/
 
 # clips de video generados por IA (pesados; viven solo en el PC)
 proyecto/stories/*/ilustrado/videos_gemini/
+
+# imágenes de referencia de la guía de estilo (se quedan solo en el PC)
+proyecto/referencias/

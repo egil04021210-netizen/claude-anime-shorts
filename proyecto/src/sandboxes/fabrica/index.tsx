@@ -7,6 +7,17 @@ const NINO = personaje({ edad: 3, sexo: "h", pelo: { estilo: "corto" }, ropa: { 
 const JOVEN = personaje({ edad: 15, sexo: "h", pelo: { estilo: "corto" }, ropa: { camisa: "#f7f1e3", poncho: "#b8343a", ponchoFranja: "#e8b64a", pantalon: "#45383a", calzado: "alpargatas" } });
 const MADRE = personaje({ edad: 25, sexo: "m", pelo: { estilo: "trenza", lado: 1 }, ropa: { camisa: "#fbf4e6", chalina: "#3f6aa8", chalinaFranja: "#c9d6ee", anaco: "#2e2638", anacoFranja: "#c0504a", calzado: "alpargatas" } });
 
+// reparto de la guía de estilo (referencias/guia_cuerpos.jpg): una persona de cada edad, todas con la misma fábrica
+const PANO = "#4a3f3a";
+const GUIA = [
+  personaje({ edad: 3, sexo: "h", pelo: { estilo: "corto" }, ropa: { camisa: "#f4ecdc", poncho: "#a8323a", pantalon: "#3a3436", calzado: "alpargatas", calzadoColor: "#9a7a58" }, accesorios: { sombrero: "#8a7460" } }),
+  personaje({ edad: 8, sexo: "m", pelo: { estilo: "trenza", lado: -1 }, ropa: { camisa: "#f6f0e4", chalina: "#c9b8a0", anaco: "#2c4a7a", faja: "#c98a7a", calzado: "alpargatas", calzadoColor: "#5a4636" }, accesorios: { sombrero: PANO, collar: "#c0504a" } }),
+  personaje({ edad: 15, sexo: "h", pelo: { estilo: "corto", trenza: true, lado: 1 }, ropa: { camisa: "#f6f2ea", poncho: "#2f4a78", pantalon: "#26262e", calzado: "alpargatas", calzadoColor: "#efe9dc" }, accesorios: { sombrero: PANO } }),
+  personaje({ edad: 25, sexo: "m", pelo: { estilo: "trenza", lado: 1 }, ropa: { camisa: "#fbf6ec", chalina: "#2b3566", anaco: "#1f2747", faja: "#c99a8a", calzado: "alpargatas", calzadoColor: "#efe9dc" }, accesorios: { sombrero: PANO, collar: "#e0b04a", aretes: "#e0b04a" } }),
+  personaje({ edad: 35, sexo: "h", pelo: { estilo: "corto", trenza: true, lado: 1 }, ropa: { camisa: "#f6f2ea", poncho: "#27315a", ponchoBorde: "#8a2a3a", pantalon: "#26262e", calzado: "alpargatas", calzadoColor: "#efe9dc" }, accesorios: { sombrero: "#2e2a2a" } }),
+  personaje({ edad: 70, sexo: "h", pelo: { estilo: "corto", trenza: true, lado: 1, color: "#d8d6d2" }, ropa: { camisa: "#ece4d4", poncho: "#8a6a4a", ponchoRayas: "#5a4030", pantalon: "#4a4038", calzado: "alpargatas", calzadoColor: "#6a5040" }, accesorios: { sombrero: "#5a5048" } }),
+];
+
 const F: React.FC = () => {
   const f = useCurrentFrame();
   const ref = useRef<HTMLCanvasElement>(null);
@@ -15,6 +26,12 @@ const F: React.FC = () => {
     const L = getLook("day");
     c.fillStyle = "#d8e6dc"; c.fillRect(0, 0, 1920, 1080);
     const put = (pj: any, x: number, y: number, s: number, p: Pose, ld = 1) => { c.save(); c.translate(x, y); c.scale(s, s); dibujar(c, L, pj, { t: 1, ...p }, ld, s); c.restore(); };
+    if (f === 2) {
+      c.fillStyle = "#ffffff"; c.fillRect(0, 0, 1920, 1080);
+      const alto = [0.5, 0.68, 0.86, 0.88, 0.96, 0.9];
+      GUIA.forEach((pj, i) => put(pj, 170 + i * 315, 1020, alto[i], { gesto: i === 0 ? "sonrisa" : "neutral", giro: 0 }));
+      return;
+    }
     if (f === 1) {
       put(NINO, 240, 1500, 1.5, { gesto: "neutral" });
       put(JOVEN, 720, 2000, 1.6, { gesto: "neutral", giro: 0.3 });
@@ -32,4 +49,4 @@ const F: React.FC = () => {
   }, [f]);
   return <canvas ref={ref} width={1920} height={1080} />;
 };
-registerRoot(() => <Composition id="Fabrica" component={F} durationInFrames={2} fps={30} width={1920} height={1080} />);
+registerRoot(() => <Composition id="Fabrica" component={F} durationInFrames={3} fps={30} width={1920} height={1080} />);

@@ -1,5 +1,14 @@
 # Cambios
 
+## 2026-12-13 — v1.14
+- **Guía de estilo para todos los personajes.** Dos láminas de referencia (`proyecto/referencias/`, solo en el PC): una fila de cuerpos por edad (niño pequeño, niña, adolescente, mujer, hombre, anciano) y una hoja de caras y peinados. Sirven de guía; los videos siguen siendo 100 % código.
+- Proporciones según la guía: menos cabezones (3.9 cabezas a los 3 años, 6.0 a los 15, 6.6 de adulto), ojos un poco más pequeños, cuello más ancho, piernas y pies más firmes, brazos relajados.
+- Poncho más corto (hasta la cadera) y menos ancho; nuevos `ponchoRayas` (rayas verticales) y `ponchoBorde` (ribete de color).
+- **Accesorios nuevos:** `sombrero` de paño (ala, copa con hendidura, cinta y sombra en la cara), `collar` de cuentas en varias vueltas y `aretes`.
+- `pelo.trenza: true` añade la trenza también con pelo corto (hombres de Otavalo y Saraguro); la trenza nace detrás de la oreja y ya no tapa la cara.
+- Arrugas automáticas desde los 55 años (frente, patas de gallo y surcos junto a la boca).
+- Banco de pruebas, cuadro 2: el reparto de la guía hecho con la fábrica.
+
 ## 2026-12-13 — v1.13
 - **Personajes con volumen (ya no se ven planos).** Encima del color cel, cada pieza lleva un degradado suave que la redondea: luz del lado de la luz y oclusión en los bordes del lado contrario.
   - Brazos y piernas: núcleo de sombra difuso y un brillo a lo largo (se ven cilíndricos).
