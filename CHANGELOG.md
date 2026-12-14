@@ -1,5 +1,10 @@
 # Cambios
 
+## 2026-12-13 — Experimento: Blender
+- `proyecto/blender/juanito.py`: primera prueba de personajes en 3D hechos solo con código (Blender 5 por Python). Juanito de pie y sobre los talones, con sombreado anime (cel de dos tonos), contorno negro (casco invertido) y poncho "drapeado" sobre los hombros con su franja.
+- Se ejecuta con `blender --background --python blender/juanito.py -- salida.png`, o con `python blender/juanito.py -- salida.png` si está instalado el módulo `bpy`. Tarda unos 30 s por cuadro sin tarjeta gráfica.
+- Aún es una prueba: no reemplaza a la fábrica 2D.
+
 ## 2026-12-13 — v1.15
 - **Siluetas suaves.** Poncho, torso, chalina y anaco ya no se arman con esquinas y rectas: se dibujan con una curva suave (`curva`, Catmull-Rom) que pasa por puntos clave. El poncho tiene hombros caídos, se abomba sobre los brazos y termina en puntas redondeadas; la falda tiene caderas y un borde ondulado.
 - La camisa queda escondida bajo el poncho o la chalina (ya no asoman esquinas blancas en los hombros).
