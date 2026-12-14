@@ -1,5 +1,9 @@
 # Cambios
 
+## 2026-12-13 — v1.15
+- **Siluetas suaves.** Poncho, torso, chalina y anaco ya no se arman con esquinas y rectas: se dibujan con una curva suave (`curva`, Catmull-Rom) que pasa por puntos clave. El poncho tiene hombros caídos, se abomba sobre los brazos y termina en puntas redondeadas; la falda tiene caderas y un borde ondulado.
+- La camisa queda escondida bajo el poncho o la chalina (ya no asoman esquinas blancas en los hombros).
+
 ## 2026-12-13 — v1.14
 - **Guía de estilo para todos los personajes.** Dos láminas de referencia (`proyecto/referencias/`, solo en el PC): una fila de cuerpos por edad (niño pequeño, niña, adolescente, mujer, hombre, anciano) y una hoja de caras y peinados. Sirven de guía; los videos siguen siendo 100 % código.
 - Proporciones según la guía: menos cabezones (3.9 cabezas a los 3 años, 6.0 a los 15, 6.6 de adulto), ojos un poco más pequeños, cuello más ancho, piernas y pies más firmes, brazos relajados.
