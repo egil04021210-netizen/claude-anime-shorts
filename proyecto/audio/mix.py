@@ -12,10 +12,11 @@ import timeline as T
 import importlib, music, sfx
 
 # a story can bring its own score + effects: audio/sonido_<story>.py with build_music() and build_sfx()
+# a generic story (stories/<name>/escenas.json, no code of its own) gets sonido_generico.py, built from its plan
 try:
     STORY_SOUND = importlib.import_module(f"sonido_{T.NAME}")
 except ModuleNotFoundError:
-    STORY_SOUND = None
+    STORY_SOUND = importlib.import_module("sonido_generico") if T.PLAN else None
 
 OUT = os.path.join(T.HERE, "out")
 VOICE = os.path.join(T.ROOT, "stories", T.NAME, "voice.wav")
@@ -72,7 +73,7 @@ def limiter(x, ceil_db=CEIL, rel=0.08):
 def main():
     os.makedirs(OUT, exist_ok=True)
     if STORY_SOUND:
-        log(f"score + sfx from sonido_{T.NAME}.py")
+        log(f"score + sfx from {STORY_SOUND.__name__}.py")
         m = fit(music.render(STORY_SOUND.build_music()))
         sf = fit(sum(STORY_SOUND.build_sfx().values()))
     else:

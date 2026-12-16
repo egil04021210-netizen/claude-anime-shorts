@@ -11,3 +11,6 @@ proyecto/stories/*/ilustrado/videos_gemini/
 
 # imágenes de referencia de la guía de estilo (se quedan solo en el PC)
 proyecto/referencias/
+
+# tiempos derivados de los cuentos genéricos (se regeneran con tools/timing.py)
+proyecto/stories/*/timing.json

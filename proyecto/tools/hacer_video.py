@@ -5,7 +5,10 @@
 #   python tools/hacer_video.py cuento --estilo vangogh --2k --subtitulos
 #
 # Options:
-#   <nombre>              story folder stories/<nombre> + video code src/videos/<nombre> (default: cuento)
+#   <nombre>              story folder stories/<nombre> (default: cuento). Two kinds of story:
+#                           - GENERIC (recommended): stories/<nombre>/SCRIPT.md + escenas.json, no code at all
+#                             (composition "Generico": places, characters, actions and camera come from escenas.json)
+#                           - with its own code: src/videos/<nombre>/ (cuento, huerfanito)
 #   --estilo X            anime | vangogh (default: the STYLE in story.ts)
 #   --voz V               Edge TTS voice (default es-EC-AndreaNeural), e.g. es-EC-LuisNeural, es-MX-DaliaNeural
 #   --velocidad -8%       speaking rate
@@ -15,7 +18,7 @@
 #   --2k                  1440x2560 final (default 1080x1920)
 #   --subtitulos          burn in subtitles
 #   --prueba              only 8 preview stills (fast check of the look), no video
-#   --hilos N             render tabs (default 3; lower it if a render times out)
+#   --hilos N             render tabs (default 3, or fewer on a PC with fewer cores; lower it if a render times out)
 #   --publicar [youtube,facebook,instagram,tiktok]   publish everywhere afterwards (tools/publicar.py; asks
 #                         once; needs --para-ninos / --no-para-ninos for YouTube; --programar schedules)
 #   --subir [privado|oculto|publico]   only YouTube, afterwards (tools/subir_youtube.py, needs
@@ -35,7 +38,10 @@ VALUED = ("--estilo", "--voz", "--velocidad", "--hilos", "--subir", "--programar
 pos = [a for i, a in enumerate(args) if not a.startswith("--") and (i == 0 or args[i - 1] not in VALUED)]
 name = pos[0] if pos else "cuento"
 story, video = f"stories/{name}", f"src/videos/{name}"
-comp = name[:1].upper() + name[1:] + ("2K" if flag("--2k") else "")
+GENERIC = os.path.exists(f"{story}/escenas.json") and not os.path.isdir(video)
+if GENERIC:
+    video = story          # the generic story keeps its timing.json next to its script
+comp = ("Generico" if GENERIC else name[:1].upper() + name[1:]) + ("2K" if flag("--2k") else "")
 WIN = os.name == "nt"
 PY = sys.executable
 NPX = shutil.which("npx.cmd" if WIN else "npx") or "npx"
@@ -60,12 +66,35 @@ for need in ("ffmpeg", "node"):
 if not os.path.isdir("node_modules"):
     step(0, "instalando dependencias de Node (solo la primera vez)")
     run([shutil.which("npm.cmd" if WIN else "npm") or "npm", "install"])
-if not os.path.isdir(story) or not os.path.isdir(video):
-    sys.exit(f"Falta {story}/ o {video}/. Pide a Claude que prepare el cuento '{name}'.")
+if not os.path.exists(f"{story}/SCRIPT.md") or not (GENERIC or os.path.isdir(video)):
+    sys.exit(f"Falta {story}/SCRIPT.md y {story}/escenas.json (o el código {video}/). Pide a Claude que prepare el cuento '{name}'.")
 
-# style: --estilo or the STYLE constant of story.ts
-src = open(f"{video}/story.ts", encoding="utf-8").read()
-default_style = (src.split('export const STYLE: StyleName = "')[1].split('"')[0]) if 'export const STYLE: StyleName = "' in src else "anime"
+
+def script_lines():
+    out = []
+    for l in open(f"{story}/SCRIPT.md", encoding="utf-8"):
+        l = l.strip()
+        if l and not l.startswith(("#", "<!--", "Formato", "Historia", "Ritmo")):
+            out.append(l)
+    return out
+
+
+# style: --estilo, or escenas.json "estilo" (generic), or the STYLE constant of story.ts
+if GENERIC:
+    try:
+        PLAN = json.load(open(f"{story}/escenas.json", encoding="utf-8"))
+    except json.JSONDecodeError as e:
+        sys.exit(f"escenas.json tiene un error de formato (línea {e.lineno}, columna {e.colno}): {e.msg}")
+    n_lines, n_shots = len(script_lines()), len(PLAN.get("planos", []))
+    if n_lines != n_shots:
+        sys.exit(f"El guion tiene {n_lines} líneas pero escenas.json tiene {n_shots} planos: debe haber un plano por línea.")
+    missing = sorted({c["quien"] for p in PLAN["planos"] for c in p.get("personajes", []) if c["quien"] not in PLAN.get("reparto", {})})
+    if missing:
+        sys.exit(f"escenas.json usa personajes que no están en el reparto: {', '.join(missing)}")
+    default_style = PLAN.get("estilo", "anime")
+else:
+    src = open(f"{video}/story.ts", encoding="utf-8").read()
+    default_style = (src.split('export const STYLE: StyleName = "')[1].split('"')[0]) if 'export const STYLE: StyleName = "' in src else "anime"
 style = opt("--estilo", default_style)
 if style not in ("anime", "vangogh"):
     sys.exit("--estilo debe ser anime o vangogh")
@@ -127,11 +156,15 @@ if WIN and not os.environ.get("CHROME") and not os.path.exists(exe):
 
 out = f"out/{name}"
 os.makedirs(out, exist_ok=True)
+if GENERIC:   # the generic composition gets the whole story as props
+    props.update({"plan": PLAN, "timing": json.load(open(f"{story}/timing.json", encoding="utf-8"))})
+props_file = f"{out}/props.json"
+json.dump(props, open(props_file, "w", encoding="utf-8"), ensure_ascii=False)
 if flag("--prueba"):
     step(4, f"8 fotogramas de prueba en estilo {style}")
     total = json.load(open(f"{video}/timing.json", encoding="utf-8"))["total"]
     frames = ",".join(str(int(total * f)) for f in (0.04, 0.2, 0.33, 0.45, 0.55, 0.68, 0.82, 0.95))
-    run(["node", "scripts/stills.mjs", f"{out}/{style}_", frames, "0.5", comp], env={"STYLE": style})
+    run(["node", "scripts/stills.mjs", f"{out}/{style}_", frames, "0.5", comp], env={"STYLE": style, "PROPS": props_file})
     if os.path.exists(f"{story}/voice_desactivada.wav"):
         os.replace(f"{story}/voice_desactivada.wav", f"{story}/voice.wav")
     print(f"\nListo: fotogramas en {out}/{style}_*.jpg")
@@ -147,11 +180,9 @@ if flag("--sin-voz") and os.path.exists(f"{story}/voice_desactivada.wav"):
 # 5. picture ----------------------------------------------------------------------------------------------
 step(5, f"renderizando la imagen ({comp}, estilo {style}) - lo más largo")
 silent = f"{out}/video_noaudio.mp4"
-# props go in a file: JSON quotes do not survive Windows' npx.cmd / cmd.exe
-props_file = f"{out}/props.json"
-json.dump(props, open(props_file, "w"))
+# props go in a file (written above): JSON quotes do not survive Windows' npx.cmd / cmd.exe
 run([NPX, "remotion", "render", "src/index.ts", comp, silent, "--codec", "h264", "--crf", "16" if flag("--2k") else "18",
-     "--concurrency", opt("--hilos", "3"), "--timeout", "180000", f"--props={props_file}"]
+     "--concurrency", opt("--hilos", str(min(3, os.cpu_count() or 2))), "--timeout", "180000", f"--props={props_file}"]
     + ([f"--browser-executable={os.environ['CHROME']}"] if os.environ.get("CHROME") else [])
     + ([f"--gl={os.environ['GL']}"] if os.environ.get("GL") else []))
 

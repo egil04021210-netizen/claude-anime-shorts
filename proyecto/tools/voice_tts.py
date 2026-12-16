@@ -42,4 +42,10 @@ async def main():
     json.dump(words, open(os.path.join(story, "words.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=0)
     print(f"voice.wav + words.json: {len(words)} words, {words[-1]['e']:.2f} s ({VOICE}, rate {RATE})")
 
-asyncio.run(main())
+try:
+    asyncio.run(main())
+except ModuleNotFoundError:
+    sys.exit("   Falta el paquete de voz: ejecuta  pip install edge-tts  y vuelve a intentar.")
+except Exception as e:  # sin internet, servicio caído o cambiado: un mensaje corto en vez de un error largo
+    msg = str(e).splitlines()[0][:160] if str(e) else type(e).__name__
+    sys.exit(f"   No pude generar la voz ({type(e).__name__}: {msg}).\n   ¿Hay internet? Si el servicio de voz falla, usa tu propia grabación con --mi-voz.")

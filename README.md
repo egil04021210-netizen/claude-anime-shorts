@@ -19,11 +19,14 @@ Ejemplo incluido: **El frasco del viento** (63 s, 11 planos), en `proyecto/`, co
 cd proyecto
 python tools/hacer_video.py cuento                    # estilo del cuento (anime)
 python tools/hacer_video.py huerfanito                # «El huerfanito» de Pablo Palacio (anime)
+python tools/hacer_video.py flauta                    # «La flauta del pastorcito»: cuento genérico, sin código propio
 python tools/hacer_video.py cuento --estilo vangogh
 python tools/hacer_video.py cuento --estilo vangogh --2k --subtitulos
 python tools/hacer_video.py cuento --estilo vangogh --prueba   # solo 8 fotos para revisar el look
 python tools/hacer_video.py cuento --publicar youtube,facebook,instagram,tiktok --para-ninos  # y lo publica (references/PUBLICAR.md)
 ```
+Un cuento nuevo solo necesita `stories/<nombre>/SCRIPT.md` y `stories/<nombre>/escenas.json` (ver `references/ESCENAS.md`).
+
 Hace la voz narrada, los tiempos, la música, los efectos, el render y el mp4 final (`proyecto/out/cuento/cuento_<estilo>.mp4`). Opciones: `--subtitulos` (palabra por palabra, con un diseño para cada estilo), `--voz es-EC-LuisNeural`, `--velocidad -12%`, `--mi-voz` (tu grabación en `stories/cuento/voice.wav`), `--reusar-voz`, `--sin-voz`, `--subtitulos`, `--hilos 2`.
 
 ## Qué hay dentro

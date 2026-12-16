@@ -75,6 +75,19 @@ export function personaje(s: Spec): Personaje {
   };
 }
 
+// ------------------------------------------------------------------------------------------------ puntos útiles
+/** dónde quedan cabeza, boca, pecho y regazo en una postura (unidades del personaje, origen en los pies):
+ *  sirve para poner objetos en las manos (flauta, farol) o para apuntar la cámara a la cara */
+export function puntos(pj: Personaje, base: Pose["base"] = "pie") {
+  const P = pj.P;
+  const drop = base === "rodillas" ? P.crotch - P.thigh * 0.98 - P.legW * 0.3 : base === "talones" ? P.crotch - P.legW * 1.25 : base === "sentado" ? P.crotch * 0.9 : 0;
+  const y = (v: number) => v + drop;
+  return {
+    alto: 1000 - drop, cabeza: y(-1000 + P.hH * 0.5), coronilla: y(-1000), boca: y(-1000 + P.hH * 0.8), ojos: y(-1000 + P.hH * 0.6),
+    pecho: y(P.shY + P.hH * 0.45), cintura: y(P.hipY - P.hH * 0.3), regazo: y(-P.crotch * 0.55), hombroX: P.shW, cabezaAncho: P.hW,
+  };
+}
+
 // ------------------------------------------------------------------------------------------------ pose
 export type Gesto = "neutral" | "triste" | "llora" | "cerrados" | "perdido" | "tierno" | "sonrisa" | "sorpresa";
 export type Pose = {

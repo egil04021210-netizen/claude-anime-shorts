@@ -5,7 +5,12 @@ import json, os, re, unicodedata
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 NAME = os.environ.get("STORY", "cuento")
-TIMING = json.load(open(os.path.join(ROOT, "src", "videos", NAME, "timing.json"), encoding="utf-8"))
+# cuentos con código propio: src/videos/<nombre>/timing.json; cuentos genéricos (escenas.json): stories/<nombre>/timing.json
+_T1 = os.path.join(ROOT, "src", "videos", NAME, "timing.json")
+_T2 = os.path.join(ROOT, "stories", NAME, "timing.json")
+TIMING = json.load(open(_T1 if os.path.exists(_T1) else _T2, encoding="utf-8"))
+_P = os.path.join(ROOT, "stories", NAME, "escenas.json")
+PLAN = json.load(open(_P, encoding="utf-8")) if os.path.exists(_P) and not os.path.exists(_T1) else None   # plan genérico
 FPS = TIMING["fps"]
 TOTAL = TIMING["total"]
 DUR = TOTAL / FPS

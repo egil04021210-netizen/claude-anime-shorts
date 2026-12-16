@@ -1,5 +1,18 @@
 # Cambios
 
+## 2026-12-15 — v1.17: cuentos sin código
+Prueba de punta a punta con un cuento nuevo («La flauta del pastorcito»). Antes, cada cuento necesitaba ~1200 líneas de código propio (planos, escenarios, render, sonido): sin eso el comando se detenía con "Falta src/videos/…". Ahora:
+- **Motor genérico** (`src/videos/generico`, composición `Generico`): el cuento se describe en `stories/<nombre>/escenas.json` (reparto + un plano por línea: lugar, hora, encuadre, cámara, niebla, personajes con pose, mirada, gesto, acción y objeto, y efectos). La cámara encuadra sola a los personajes y la estatura sale de la edad. Catálogo en `references/ESCENAS.md`.
+- **Objetos y efectos nuevos:** flauta de caña, farol que brilla de noche, bastón, notas musicales, niebla.
+- **Sonido genérico** (`audio/sonido_generico.py`): música y efectos armados desde el plan. Antes, un cuento sin `sonido_<nombre>.py` usaba la partitura del cuento de ejemplo, que buscaba sus propias palabras y fallaba.
+- `hacer_video.py` detecta el cuento genérico, revisa que haya un plano por línea y que cada personaje esté en el reparto (con mensajes en español) y pasa el cuento como props. `scripts/stills.mjs` acepta `PROPS=<archivo>`.
+- Fábrica: `puntos(pj, pose)` dice dónde quedan cabeza, boca, pecho y regazo (para objetos y cámara).
+
+Correcciones encontradas en la prueba:
+- Si la voz gratis falla, ya no aparece un error técnico largo: un mensaje corto y el comando sigue sin voz.
+- El render pedía 3 hilos fijos y se caía en computadoras de 2 núcleos; ahora usa como máximo los núcleos que haya.
+- `timeline.py` encuentra los tiempos de los cuentos genéricos; `mix.py` dice qué archivo de sonido usa.
+
 ## 2026-12-13 — v1.16
 - **Poncho que cae en diagonal desde el cuello**, como en la guía de estilo: los hombros quedan más bajos que el cuello y la tela baja recta hasta las puntas, que tapan el codo; los antebrazos asoman por debajo. La camisa queda angosta bajo el poncho y ya no se ve por los hombros.
 - **Blusa con mangas abombadas** para las mujeres (por defecto con anaco, o `ropa.mangas: "abombadas"`): manga ancha y suave, vuelo de encaje en el puño y un bordado de flores de colores.
