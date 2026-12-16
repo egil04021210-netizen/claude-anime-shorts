@@ -30,7 +30,7 @@ const LUGARES: Record<Lugar, { scene: Scene; p: number; G: number; cx: number; s
 function estatura(pj: Personaje) {
   const e = pj.edad;
   const base = e <= 3 ? 0.55 : e <= 6 ? 0.66 : e <= 9 ? 0.75 : e <= 12 ? 0.85 : e <= 15 ? 0.94 : 1.0;
-  return base * (pj.sexo === "m" && e > 12 ? 0.94 : 1) * (e >= 65 ? 0.95 : 1);
+  return base * (pj.sexo === "m" && e > 12 ? 0.94 : 1) * (e >= 65 ? 0.95 : 1) * pj.R.estatura;
 }
 
 const aim = (p: number, wx: number, wy: number, zp: number, sx = 0, sy = 0) => ({ x: (wx - sx / zp) / p, y: (wy - sy / zp) / p, z: Math.pow(zp, 1 / p) });

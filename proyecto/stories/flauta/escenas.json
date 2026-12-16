@@ -2,40 +2,239 @@
   "titulo": "La flauta del pastorcito",
   "estilo": "anime",
   "reparto": {
-    "tomas": { "edad": 9, "sexo": "h", "pelo": { "estilo": "corto" },
-      "ropa": { "camisa": "#f6f0e4", "poncho": "#b8343a", "ponchoFranja": "#e8b64a", "pantalon": "#3e3438", "calzado": "alpargatas" },
-      "accesorios": { "sombrero": "#5a4a40" } },
-    "abuela": { "edad": 70, "sexo": "m", "pelo": { "estilo": "trenza", "lado": 1, "color": "#d8d6d2" },
-      "ropa": { "camisa": "#fbf6ec", "chalina": "#6a4a8a", "anaco": "#1f1d2a", "faja": "#c0504a", "calzado": "alpargatas" },
-      "accesorios": { "sombrero": "#3a3230", "collar": "#e0b04a" } }
+    "tomas": {
+      "edad": 9,
+      "sexo": "h",
+      "pelo": {
+        "estilo": "corto"
+      },
+      "ropa": {
+        "camisa": "#f6f0e4",
+        "poncho": "#b8343a",
+        "ponchoFranja": "#e8b64a",
+        "pantalon": "#3e3438",
+        "calzado": "alpargatas"
+      },
+      "accesorios": {
+        "sombrero": "#5a4a40"
+      },
+      "cara": "redonda",
+      "ojosForma": "grandes",
+      "pecas": true,
+      "nariz": "punto"
+    },
+    "abuela": {
+      "edad": 70,
+      "sexo": "m",
+      "pelo": {
+        "estilo": "trenza",
+        "lado": 1,
+        "color": "#d8d6d2"
+      },
+      "ropa": {
+        "camisa": "#fbf6ec",
+        "chalina": "#6a4a8a",
+        "anaco": "#1f1d2a",
+        "faja": "#c0504a",
+        "calzado": "alpargatas"
+      },
+      "accesorios": {
+        "sombrero": "#3a3230",
+        "collar": "#e0b04a"
+      },
+      "cara": "alargada",
+      "ojosForma": "caidos",
+      "lunar": true,
+      "contextura": "delgado",
+      "estatura": 0.94
+    }
   },
   "planos": [
-    { "lugar": "cerro", "hora": "dia", "encuadre": "general", "camara": "baja",
-      "personajes": [ { "quien": "tomas", "x": -0.3, "pose": "camina", "hacia": 1, "gesto": "sonrisa", "objeto": "baston" } ],
-      "efectos": ["hojas"] },
-    { "lugar": "casa", "hora": "alba", "encuadre": "medio", "camara": "acerca",
-      "personajes": [ { "quien": "abuela", "x": -0.35, "mira": "der", "gesto": "tierno", "accion": "da", "habla": true, "objeto": "flauta" },
-                      { "quien": "tomas", "x": 0.4, "mira": "izq", "gesto": "sonrisa", "accion": "recibe" } ] },
-    { "lugar": "camino", "hora": "tarde", "encuadre": "general", "camara": "derecha", "niebla": 0.8,
-      "personajes": [ { "quien": "tomas", "x": 0.0, "pose": "camina", "hacia": 1, "gesto": "perdido", "mira": "izq" } ] },
-    { "lugar": "cerro", "hora": "tarde", "encuadre": "cerca", "camara": "acerca", "niebla": 0.6,
-      "personajes": [ { "quien": "tomas", "x": 0.0, "pose": "sentado", "gesto": "llora", "accion": "abraza_rodillas" } ] },
-    { "lugar": "cerro", "hora": "atardecer", "encuadre": "medio", "camara": "aleja", "niebla": 0.4,
-      "personajes": [ { "quien": "tomas", "x": 0.0, "pose": "sentado", "gesto": "cerrados", "accion": "toca_flauta" } ],
-      "efectos": ["notas"] },
-    { "lugar": "casa", "hora": "atardecer", "encuadre": "medio", "camara": "acerca",
-      "personajes": [ { "quien": "abuela", "x": 0.1, "mira": "arriba", "gesto": "sorpresa", "accion": "mano_oreja" } ],
-      "efectos": ["notas"] },
-    { "lugar": "camino", "hora": "noche", "encuadre": "general", "camara": "izquierda", "niebla": 0.7,
-      "personajes": [ { "quien": "abuela", "x": 0.4, "pose": "camina", "hacia": -1, "gesto": "neutral", "objeto": "farol" } ],
-      "efectos": ["luciernagas"] },
-    { "lugar": "cerro", "hora": "noche", "encuadre": "medio", "camara": "acerca",
-      "personajes": [ { "quien": "abuela", "x": 0.3, "mira": "izq", "gesto": "tierno", "accion": "abraza", "objeto": "farol" },
-                      { "quien": "tomas", "x": -0.15, "mira": "der", "gesto": "llora", "accion": "abraza" } ],
-      "efectos": ["luciernagas"] },
-    { "lugar": "cerro", "hora": "alba", "encuadre": "general", "camara": "sube",
-      "personajes": [ { "quien": "tomas", "x": -0.2, "pose": "pie", "mira": "der", "gesto": "cerrados", "accion": "toca_flauta" },
-                      { "quien": "abuela", "x": 0.35, "mira": "izq", "gesto": "sonrisa" } ],
-      "efectos": ["notas", "petalos"], "final": true }
+    {
+      "lugar": "cerro",
+      "hora": "dia",
+      "encuadre": "general",
+      "camara": "baja",
+      "personajes": [
+        {
+          "quien": "tomas",
+          "x": -0.3,
+          "pose": "camina",
+          "hacia": 1,
+          "gesto": "sonrisa",
+          "objeto": "baston"
+        }
+      ],
+      "efectos": [
+        "hojas"
+      ]
+    },
+    {
+      "lugar": "casa",
+      "hora": "alba",
+      "encuadre": "medio",
+      "camara": "acerca",
+      "personajes": [
+        {
+          "quien": "abuela",
+          "x": -0.35,
+          "mira": "der",
+          "gesto": "tierno",
+          "accion": "da",
+          "habla": true,
+          "objeto": "flauta"
+        },
+        {
+          "quien": "tomas",
+          "x": 0.4,
+          "mira": "izq",
+          "gesto": "sonrisa",
+          "accion": "recibe"
+        }
+      ]
+    },
+    {
+      "lugar": "camino",
+      "hora": "tarde",
+      "encuadre": "general",
+      "camara": "derecha",
+      "niebla": 0.8,
+      "personajes": [
+        {
+          "quien": "tomas",
+          "x": 0.0,
+          "pose": "camina",
+          "hacia": 1,
+          "gesto": "perdido",
+          "mira": "izq"
+        }
+      ]
+    },
+    {
+      "lugar": "cerro",
+      "hora": "tarde",
+      "encuadre": "cerca",
+      "camara": "acerca",
+      "niebla": 0.6,
+      "personajes": [
+        {
+          "quien": "tomas",
+          "x": 0.0,
+          "pose": "sentado",
+          "gesto": "llora",
+          "accion": "abraza_rodillas"
+        }
+      ]
+    },
+    {
+      "lugar": "cerro",
+      "hora": "atardecer",
+      "encuadre": "medio",
+      "camara": "aleja",
+      "niebla": 0.4,
+      "personajes": [
+        {
+          "quien": "tomas",
+          "x": 0.0,
+          "pose": "sentado",
+          "gesto": "cerrados",
+          "accion": "toca_flauta"
+        }
+      ],
+      "efectos": [
+        "notas"
+      ]
+    },
+    {
+      "lugar": "casa",
+      "hora": "atardecer",
+      "encuadre": "medio",
+      "camara": "acerca",
+      "personajes": [
+        {
+          "quien": "abuela",
+          "x": 0.1,
+          "mira": "arriba",
+          "gesto": "sorpresa",
+          "accion": "mano_oreja"
+        }
+      ],
+      "efectos": [
+        "notas"
+      ]
+    },
+    {
+      "lugar": "camino",
+      "hora": "noche",
+      "encuadre": "general",
+      "camara": "izquierda",
+      "niebla": 0.7,
+      "personajes": [
+        {
+          "quien": "abuela",
+          "x": 0.4,
+          "pose": "camina",
+          "hacia": -1,
+          "gesto": "neutral",
+          "objeto": "farol"
+        }
+      ],
+      "efectos": [
+        "luciernagas"
+      ]
+    },
+    {
+      "lugar": "cerro",
+      "hora": "noche",
+      "encuadre": "medio",
+      "camara": "acerca",
+      "personajes": [
+        {
+          "quien": "abuela",
+          "x": 0.3,
+          "mira": "izq",
+          "gesto": "tierno",
+          "accion": "abraza",
+          "objeto": "farol"
+        },
+        {
+          "quien": "tomas",
+          "x": -0.15,
+          "mira": "der",
+          "gesto": "llora",
+          "accion": "abraza"
+        }
+      ],
+      "efectos": [
+        "luciernagas"
+      ]
+    },
+    {
+      "lugar": "cerro",
+      "hora": "alba",
+      "encuadre": "general",
+      "camara": "sube",
+      "personajes": [
+        {
+          "quien": "tomas",
+          "x": -0.2,
+          "pose": "pie",
+          "mira": "der",
+          "gesto": "cerrados",
+          "accion": "toca_flauta"
+        },
+        {
+          "quien": "abuela",
+          "x": 0.35,
+          "mira": "izq",
+          "gesto": "sonrisa"
+        }
+      ],
+      "efectos": [
+        "notas",
+        "petalos"
+      ],
+      "final": true
+    }
   ]
 }

@@ -13,7 +13,7 @@
 import { Look } from "../videos/cuento/look";
 import { cel, litC, shC } from "../videos/cuento/cel";
 import { charStyle } from "../videos/cuento/style";
-import { alpha, clamp, mix } from "../videos/cuento/rand";
+import { alpha, clamp, mix, rng } from "../videos/cuento/rand";
 
 type Ctx = CanvasRenderingContext2D;
 type P2 = [number, number];
@@ -37,12 +37,31 @@ export type Spec = {
     calzado?: "descalzo" | "alpargatas" | "botas"; calzadoColor?: string;
   };
   accesorios?: { sombrero?: string; sombreroCinta?: string; collar?: string; aretes?: string };   // sombrero de paño, collar de cuentas, aretes
+  // rasgos: lo que hace que dos personajes de la misma edad NO se parezcan
+  cara?: "ovalada" | "redonda" | "alargada" | "cuadrada";
+  ojosForma?: "normales" | "grandes" | "rasgados" | "caidos" | "pequenos";
+  cejas?: "finas" | "normales" | "gruesas";
+  nariz?: "punto" | "normal" | "grande";
+  boca?: "pequena" | "normal" | "ancha";
+  pecas?: boolean; lunar?: boolean;
+  barba?: "ninguna" | "bigote" | "candado" | "completa"; barbaColor?: string;
+  contextura?: "delgado" | "normal" | "robusto";
+  estatura?: number;             // 0.9 bajo .. 1.1 alto (respecto a lo normal para su edad)
+  semilla?: number;              // varía detalles pequeños; si falta, sale de la descripción (dos descripciones distintas nunca salen idénticas)
 };
 
-export type Personaje = Spec & { P: ReturnType<typeof proporciones>; C: Required<Colores> };
+export type Rasgos = {
+  jaw: number; chin: number; largo: number; cuadrada: boolean;
+  ojo: number; ojoAlto: number; ojoSep: number; ojoTilt: number; iris: number;
+  ceja: number; cejaAlto: number; nariz: "punto" | "normal" | "grande"; boca: number;
+  pecas: boolean; lunar: [number, number] | null; barba: NonNullable<Spec["barba"]>; barbaColor: string | null;
+  estatura: number;
+};
+export type Personaje = Spec & { P: ReturnType<typeof proporciones>; C: Required<Colores>; R: Rasgos };
 type Colores = { piel: string; ojos: string; pelo: string; peloBrillo: string };
 
-function proporciones(edad: number, sexo: "h" | "m") {
+function proporciones(edad: number, sexo: "h" | "m", contextura: Spec["contextura"] = "normal", jit = 1) {
+  const ancho = (contextura === "delgado" ? 0.84 : contextura === "robusto" ? 1.24 : 1) * jit;   // hombros, cadera, brazos y piernas
   const heads = edad <= 4 ? 3.9 : edad <= 8 ? 4.8 : edad <= 12 ? 5.4 : edad <= 16 ? 6.0 : 6.6;  // según la guía de estilo (referencias/guia_cuerpos.jpg)
   const hH = 1000 / heads;                                   // alto de la cabeza (coronilla-barbilla)
   const nino = edad <= 10;
@@ -57,20 +76,49 @@ function proporciones(edad: number, sexo: "h" | "m") {
   const arm = -shY - wrist;
   const leg = crotch;
   return {
-    edad, nino, hH, hW, chin, shY, shW, hipW, hipY, crotch,
+    edad, nino, hH, hW, chin, shY, shW: shW * (0.6 + 0.4 * ancho), hipW: hipW * ancho, hipY, crotch, ancho,
     upper: arm * 0.52, fore: arm * 0.48, hand: hH * (nino ? 0.27 : 0.31),
     thigh: leg * 0.5, shin: leg * 0.5,
-    armW: hW * (edad <= 4 ? 0.38 : nino ? 0.36 : sexo === "m" ? 0.31 : 0.34), legW: hipW * (edad <= 4 ? 0.95 : 0.95),
+    armW: hW * (edad <= 4 ? 0.38 : nino ? 0.36 : sexo === "m" ? 0.31 : 0.34) * (0.5 + 0.5 * ancho), legW: hipW * ancho * (edad <= 4 ? 0.95 : 0.95),
     eye: hW * (edad <= 4 ? 0.19 : nino ? 0.175 : sexo === "m" ? 0.15 : 0.145),
   };
 }
 
 const PIEL = "#f3d3b8";
+function hash(str: string) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function rasgos(s: Spec): Rasgos {
+  const seed = s.semilla ?? hash(JSON.stringify({ ...s, nombre: undefined }));
+  let x = seed || 1; const r = () => { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; return ((x >>> 0) % 10000) / 10000; };
+  const j = (amp: number) => 1 + (r() * 2 - 1) * amp;                    // pequeñas variaciones propias
+  const cara = s.cara ?? "ovalada", of = s.ojosForma ?? "normales";
+  return {
+    jaw: (cara === "redonda" ? 1.14 : cara === "alargada" ? 0.92 : cara === "cuadrada" ? 1.16 : 1) * j(0.05),
+    chin: (cara === "redonda" ? 1.25 : cara === "alargada" ? 0.85 : cara === "cuadrada" ? 1.7 : 1) * j(0.08),
+    largo: (cara === "redonda" ? -0.04 : cara === "alargada" ? 0.07 : 0) + (r() - 0.5) * 0.02,
+    cuadrada: cara === "cuadrada",
+    ojo: (of === "grandes" ? 1.14 : of === "pequenos" ? 0.8 : of === "rasgados" ? 1.05 : 1) * j(0.06),
+    ojoAlto: (of === "rasgados" ? 0.66 : of === "pequenos" ? 0.85 : of === "grandes" ? 1.05 : 1) * j(0.05),
+    ojoSep: j(0.05),
+    ojoTilt: (of === "rasgados" ? 0.16 : of === "caidos" ? -0.14 : 0) + (r() - 0.5) * 0.06,
+    iris: (of === "pequenos" ? 0.85 : 1) * j(0.05),
+    ceja: (s.cejas === "gruesas" ? 2.0 : s.cejas === "finas" ? 0.7 : 1) * j(0.1),
+    cejaAlto: j(0.08),
+    nariz: s.nariz ?? "normal",
+    boca: (s.boca === "pequena" ? 0.75 : s.boca === "ancha" ? 1.3 : 1) * j(0.06),
+    pecas: !!s.pecas,
+    lunar: s.lunar ? [r() > 0.5 ? 1 : -1, 0.3 + r() * 0.4] : null,
+    barba: s.barba ?? "ninguna", barbaColor: s.barbaColor ?? null,
+    estatura: (s.estatura ?? 1) * j(0.025),
+  };
+}
+
 export function personaje(s: Spec): Personaje {
   const pelo = s.pelo.color ?? "#2a2026";
+  const RG = rasgos(s);
   return {
     ...s,
-    P: proporciones(s.edad, s.sexo),
+    R: RG,
+    P: proporciones(s.edad, s.sexo, s.contextura, 1 + (RG.ojoSep - 1) * 0.6),
     C: { piel: s.piel ?? PIEL, ojos: s.ojos ?? "#2a1c20", pelo, peloBrillo: mix(pelo, "#9a9ac0", 0.45) },
   };
 }
@@ -726,9 +774,10 @@ function cabeza(ctx: Ctx, L: Look, pj: Personaje, p: Pose, hx: number, hy: numbe
   const top = hy - HH * 0.5;
   const rc = HW * 0.5;                                   // radio del cráneo
   const cy = top + rc * 1.02;
-  const chinY = top + HH - up * HH * 0.02;
+  const RG = pj.R;
+  const chinY = top + HH * (1 + RG.largo) - up * HH * 0.02;
   const fx = giro * HW * 0.16;                           // las facciones se corren al girar
-  const jawW = HW * (nino ? 0.46 : mujer ? 0.4 : 0.43);
+  const jawW = HW * (nino ? 0.46 : mujer ? 0.4 : 0.43) * RG.jaw;
 
   // oreja (del lado que se ve más)
   const earS = giro >= 0 ? -1 : 1;
@@ -737,13 +786,14 @@ function cabeza(ctx: Ctx, L: Look, pj: Personaje, p: Pose, hx: number, hy: numbe
 
   // cara
   const face = () => {
-    const cw = HW * (nino ? 0.22 : 0.15);                  // ancho de la barbilla
+    const cw = HW * (nino ? 0.22 : 0.15) * RG.chin;          // ancho de la barbilla
     ctx.moveTo(hx - rc, cy);
     ctx.arc(hx, cy, rc, Math.PI, 0);
     const nearR = 1 + Math.max(0, giro) * 0.05, nearL = 1 + Math.max(0, -giro) * 0.05;
-    ctx.bezierCurveTo(hx + rc * nearR, cy + rc * 0.62, hx + jawW * 1.08 + fx * 0.3, chinY - HH * 0.13, hx + fx * 0.9 + cw, chinY - HH * 0.03);
+    const sq = RG.cuadrada ? 0.06 : 0;                     // cara cuadrada: mandíbula marcada
+    ctx.bezierCurveTo(hx + rc * nearR, cy + rc * (0.62 + sq * 2), hx + jawW * (1.08 + sq * 2) + fx * 0.3, chinY - HH * (0.13 - sq), hx + fx * 0.9 + cw, chinY - HH * 0.03);
     ctx.quadraticCurveTo(hx + fx * 0.9, chinY + HH * 0.015, hx + fx * 0.9 - cw, chinY - HH * 0.03);
-    ctx.bezierCurveTo(hx - jawW * 1.08 + fx * 0.3, chinY - HH * 0.13, hx - rc * nearL, cy + rc * 0.62, hx - rc, cy);
+    ctx.bezierCurveTo(hx - jawW * (1.08 + sq * 2) + fx * 0.3, chinY - HH * (0.13 - sq), hx - rc * nearL, cy + rc * (0.62 + sq * 2), hx - rc, cy);
     ctx.closePath();
   };
   celV(ctx, L, face, skin, ld, HW * 0.09, lw, rim * 0.8, [hx + fx * 0.3, (cy - rc + chinY) / 2 + HH * 0.05, rc * 1.05, (chinY - cy + rc) / 2], 1.1);
@@ -765,8 +815,8 @@ function cabeza(ctx: Ctx, L: Look, pj: Personaje, p: Pose, hx: number, hy: numbe
   // ojos
   const gesto = p.gesto ?? "neutral";
   const eY = cy + rc * (nino ? 0.42 : 0.36) - up * HH * 0.03;
-  const eX = Math.max(HW * (nino ? 0.2 : 0.19), P.eye * 1.22);
-  const ew = P.eye, eh = P.eye * (nino ? 1.3 : mujer ? 1.18 : 1.22);
+  const ew = P.eye * RG.ojo, eh = P.eye * RG.ojo * RG.ojoAlto * (nino ? 1.3 : mujer ? 1.18 : 1.22);
+  const eX = Math.max(HW * (nino ? 0.2 : 0.19), ew * 1.22) * RG.ojoSep;
   const blink = clamp(p.parpadeo ?? 0);
   const sad = gesto === "triste" || gesto === "llora" || gesto === "perdido";
   const lidDrop = clamp(blink + (gesto === "tierno" ? 0.3 : 0) + (sad ? 0.06 : 0) + (mujer && !nino ? 0.03 : 0));
@@ -776,7 +826,7 @@ function cabeza(ctx: Ctx, L: Look, pj: Personaje, p: Pose, hx: number, hy: numbe
     const far = Math.sign(giro) === -s ? 1 - Math.abs(giro) * 0.3 : 1;
     const cx = hx + s * eX * (1 - Math.abs(giro) * (Math.sign(giro) === -s ? 0.15 : -0.05)) + fx, cyE = eY;
     const w = ew * far, h = eh;
-    const tilt = sad ? s * 0.12 : gesto === "sonrisa" ? -s * 0.05 : 0;       // triste: el lado interior sube
+    const tilt = (sad ? s * 0.12 : gesto === "sonrisa" ? -s * 0.05 : 0) - s * RG.ojoTilt;   // triste: el lado interior sube; rasgados: la punta de afuera sube
     if (gesto === "cerrados" || lidDrop > 0.85) {
       ctx.strokeStyle = L.line; ctx.lineWidth = lw * 2; ctx.lineCap = "round";
       ctx.beginPath(); ctx.moveTo(cx - w, cyE + h * 0.05); ctx.quadraticCurveTo(cx, cyE + h * (gesto === "sonrisa" ? -0.35 : 0.35), cx + w, cyE + h * 0.05); ctx.stroke();
@@ -796,7 +846,7 @@ function cabeza(ctx: Ctx, L: Look, pj: Personaje, p: Pose, hx: number, hy: numbe
     const ix = mx * w, iy = my * h + h * 0.06;
     const g = ctx.createLinearGradient(0, -h * 0.6, 0, h * 0.6);
     g.addColorStop(0, "#0c0810"); g.addColorStop(0.5, pj.C.ojos); g.addColorStop(1, mix(pj.C.ojos, "#b09080", 0.6));
-    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(ix, iy, w * 0.62, h * 0.56, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(ix, iy, w * 0.62 * RG.iris, Math.max(h * 0.56, w * 0.5) * RG.iris, 0, 0, TAU); ctx.fill();
     ctx.fillStyle = "#08050a"; ctx.beginPath(); ctx.ellipse(ix, iy + h * 0.02, w * 0.28, h * 0.27, 0, 0, TAU); ctx.fill();
     ctx.fillStyle = alpha(L.celShadow, 0.28); ctx.beginPath(); ctx.ellipse(0, tp - h * 0.04, w * 1.2, h * 0.16, 0, 0, TAU); ctx.fill(); // sombra del párpado
     const wet = lagr > 0.25 ? 1.35 : 1;
@@ -827,9 +877,9 @@ function cabeza(ctx: Ctx, L: Look, pj: Personaje, p: Pose, hx: number, hy: numbe
     ctx.fillStyle = "rgba(240,250,255,.95)"; ctx.beginPath(); ctx.ellipse(cx - s * ew * 0.2, y0 + len, ew * 0.12 + lw, ew * 0.16 + lw, 0, 0, TAU); ctx.fill();
   }
   // cejas
-  ctx.strokeStyle = mix(L.line, pelo, 0.35); ctx.lineWidth = lw * (mujer ? 1.3 : 1.8); ctx.lineCap = "round";
+  ctx.strokeStyle = mix(L.line, pelo, 0.35); ctx.lineWidth = lw * (mujer ? 1.3 : 1.8) * RG.ceja; ctx.lineCap = "round";
   for (const s of [-1, 1]) {
-    const bx = hx + s * eX + fx, by = eY - eh * 0.95 - (gesto === "sorpresa" ? eh * 0.25 : 0);
+    const bx = hx + s * eX + fx, by = eY - Math.max(eh, ew * 0.9) * 0.95 * RG.cejaAlto - (gesto === "sorpresa" ? eh * 0.25 : 0);
     const inner = sad ? -eh * 0.28 : gesto === "tierno" ? -eh * 0.12 : 0;
     ctx.beginPath(); ctx.moveTo(bx - s * ew * 0.55, by + inner); ctx.quadraticCurveTo(bx + s * ew * 0.2, by - eh * 0.2, bx + s * ew * 1.05, by + eh * 0.08); ctx.stroke();
   }
@@ -843,11 +893,50 @@ function cabeza(ctx: Ctx, L: Look, pj: Personaje, p: Pose, hx: number, hy: numbe
   // nariz
   const nY = eY + eh * (nino ? 0.95 : 1.15), nx = hx + fx * 1.25;
   ctx.strokeStyle = alpha(L.line, 0.75); ctx.lineWidth = lw * 1.1;
-  ctx.beginPath(); ctx.moveTo(nx + giro * HW * 0.02 - ld * HW * 0.01, nY - eh * 0.45); ctx.quadraticCurveTo(nx + HW * 0.03 * (giro || 0.3), nY, nx - HW * 0.015, nY + eh * 0.05); ctx.stroke();
-  // boca
+  if (RG.nariz === "punto") { ctx.beginPath(); ctx.moveTo(nx - HW * 0.012, nY); ctx.lineTo(nx + HW * 0.012, nY + eh * 0.02); ctx.stroke(); }
+  else {
+    const nl = RG.nariz === "grande" ? 1.5 : 1;
+    ctx.beginPath(); ctx.moveTo(nx + giro * HW * 0.02 - ld * HW * 0.01, nY - eh * 0.45 * nl); ctx.quadraticCurveTo(nx + HW * 0.03 * nl * (giro || 0.3), nY, nx - HW * 0.015 * nl, nY + eh * 0.05); ctx.stroke();
+    if (RG.nariz === "grande") { ctx.beginPath(); ctx.arc(nx - HW * 0.03, nY + eh * 0.02, HW * 0.025, 0.2, Math.PI - 0.2); ctx.stroke(); ctx.beginPath(); ctx.arc(nx + HW * 0.04, nY + eh * 0.02, HW * 0.022, 0.2, Math.PI - 0.4); ctx.stroke(); }
+  }
+  if (RG.pecas) { // pecas sobre la nariz y las mejillas
+    const rr = rng(Math.round(HW * 7)); ctx.fillStyle = alpha(mix(skin, "#8a4a2a", 0.55), 0.75);
+    for (let i = 0; i < 16; i++) { const sd = i % 2 ? 1 : -1; const px = nx + sd * (HW * 0.05 + rr() * HW * 0.2), py = nY - eh * 0.1 + (rr() - 0.5) * eh * 0.5; ctx.beginPath(); ctx.arc(px, py, HW * 0.008 + rr() * HW * 0.006, 0, TAU); ctx.fill(); }
+  }
+  // barba y bigote (antes de la boca, para que la boca quede encima)
   const mY = nY + (chinY - nY) * 0.45, mX = hx + fx * 1.15;
+  if (RG.barba !== "ninguna" && !nino) {
+    const bc = RG.barbaColor ?? pelo, mw0 = HW * 0.08 * RG.boca;
+    const bigote = () => {
+      ctx.moveTo(mX - mw0 * 1.45, mY - mw0 * 0.05);
+      ctx.quadraticCurveTo(mX - mw0 * 0.9, mY - mw0 * 0.95, mX, mY - mw0 * 0.7);
+      ctx.quadraticCurveTo(mX + mw0 * 0.9, mY - mw0 * 0.95, mX + mw0 * 1.45, mY - mw0 * 0.05);
+      ctx.quadraticCurveTo(mX + mw0 * 0.6, mY - mw0 * 0.45, mX, mY - mw0 * 0.38);
+      ctx.quadraticCurveTo(mX - mw0 * 0.6, mY - mw0 * 0.45, mX - mw0 * 1.45, mY - mw0 * 0.05); ctx.closePath();
+    };
+    if (RG.barba === "completa") {
+      ctx.save(); ctx.beginPath(); face(); ctx.clip();
+      const barbaPath = () => {
+        const yb = cy + rc * 0.55;                                        // patillas
+        ctx.moveTo(hx - rc * 1.2, yb); ctx.lineTo(hx - rc * 0.9, yb);
+        ctx.quadraticCurveTo(hx - rc * 0.62, mY - mw0 * 0.2, mX - mw0 * 1.5, mY + mw0 * 0.35);       // la mejilla queda libre
+        ctx.quadraticCurveTo(mX, mY + mw0 * 1.1, mX + mw0 * 1.5, mY + mw0 * 0.35);
+        ctx.quadraticCurveTo(hx + rc * 0.62, mY - mw0 * 0.2, hx + rc * 0.9, yb);
+        ctx.lineTo(hx + rc * 1.2, yb); ctx.lineTo(hx + rc * 1.2, chinY + HH * 0.2); ctx.lineTo(hx - rc * 1.2, chinY + HH * 0.2); ctx.closePath();
+      };
+      cel(ctx, L, barbaPath, bc, ld, HW * 0.05, lw, 0, false);
+      ctx.strokeStyle = alpha(litC(L, mix(bc, "#ffffff", 0.25)), 0.5); ctx.lineWidth = lw * 0.9;          // textura de pelo
+      for (let i = -4; i <= 4; i++) { const x0 = mX + i * mw0 * 0.5; ctx.beginPath(); ctx.moveTo(x0, mY + mw0 * 0.9 + Math.abs(i) * mw0 * 0.1); ctx.lineTo(x0 + i * mw0 * 0.06, chinY - HH * 0.02); ctx.stroke(); }
+      ctx.restore();
+      cel(ctx, L, () => { ctx.ellipse(hx + fx * 0.9, chinY - HH * 0.005, jawW * 0.7, HH * 0.05, 0, 0, Math.PI); }, bc, ld, HW * 0.03, lw);   // apenas sobresale bajo el mentón
+    }
+    if (RG.barba === "candado") cel(ctx, L, () => { ctx.ellipse(mX, mY + (chinY - mY) * 0.6, mw0 * 0.85, (chinY - mY) * 0.42, 0, 0, TAU); }, bc, ld, HW * 0.02, lw);
+    cel(ctx, L, bigote, bc, ld, HW * 0.02, lw);
+  }
+  // boca
   const open = clamp((p.boca ?? 0) + (gesto === "sorpresa" ? 0.5 : 0) + (gesto === "llora" ? 0.15 : 0));
-  const mw = HW * (nino ? 0.09 : 0.08);
+  const mw = HW * (nino ? 0.09 : 0.08) * RG.boca;
+  if (RG.lunar) { ctx.fillStyle = "#4a2a22"; ctx.beginPath(); ctx.arc(mX + RG.lunar[0] * mw * 1.6, mY - (mY - nY) * RG.lunar[1], HW * 0.014, 0, TAU); ctx.fill(); }
   ctx.strokeStyle = L.line; ctx.lineWidth = lw * 1.4; ctx.lineCap = "round";
   if (open > 0.12) {
     const oh = mw * (0.25 + 0.9 * open);

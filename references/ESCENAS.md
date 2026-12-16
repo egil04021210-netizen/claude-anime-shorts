@@ -33,6 +33,21 @@ El comando revisa antes de empezar que haya tantos planos como líneas y que cad
 ```
 El reparto usa la misma descripción que la fábrica de personajes (`src/personajes`): `edad`, `sexo` (`h` o `m`), `pelo` (`corto`, `trenza`, `largo`, `mono`; `trenza: true` para hombres con trenza), `ropa` (camisa, poncho, ponchoFranja, ponchoRayas, ponchoBorde, chalina, anaco, faja, pantalon, calzado, mangas) y `accesorios` (sombrero, collar, aretes). La estatura sale sola de la edad.
 
+**Rasgos** (para que dos personajes de la misma edad no salgan iguales):
+
+| Campo | Valores |
+|---|---|
+| `cara` | `ovalada` (normal), `redonda`, `alargada`, `cuadrada` |
+| `ojosForma` | `normales`, `grandes`, `rasgados`, `caidos`, `pequenos` |
+| `cejas` | `finas`, `normales`, `gruesas` |
+| `nariz` | `punto`, `normal`, `grande` |
+| `boca` | `pequena`, `normal`, `ancha` |
+| `pecas`, `lunar` | `true` |
+| `barba` | `ninguna`, `bigote`, `candado`, `completa` (y `barbaColor`); solo adultos |
+| `contextura` | `delgado`, `normal`, `robusto` |
+| `estatura` | 0.9 (bajo) a 1.1 (alto), respecto a lo normal para su edad |
+| `semilla` | un número; cambia detalles pequeños. Si no se pone, sale de la descripción, así que dos personajes descritos distinto nunca son idénticos |
+
 ## Cada plano
 | Campo | Valores |
 |---|---|

@@ -1,5 +1,12 @@
 # Cambios
 
+## 2026-12-16 — v1.18: personajes distintos entre sí
+Antes, todos los personajes de la misma edad tenían la misma cara y el mismo cuerpo. La fábrica ahora acepta rasgos:
+- **Cara:** `cara` (ovalada, redonda, alargada, cuadrada), `ojosForma` (grandes, rasgados, caídos, pequeños), `cejas` (finas, gruesas), `nariz` (punto, normal, grande), `boca` (pequeña, ancha), `pecas`, `lunar`, `barba` (bigote, candado, completa).
+- **Cuerpo:** `contextura` (delgado, normal, robusto) y `estatura` (más bajo o más alto que lo normal para su edad).
+- **Sello propio:** cada descripción distinta produce variaciones pequeñas (ojos, separación, mandíbula, estatura), así que ni dos personajes "iguales" salen idénticos; `semilla` permite elegirlas.
+- Banco de pruebas: cuadros 3 (cuerpos) y 4 (caras) con diez personajes distintos. Tomás y la abuela de «La flauta del pastorcito» ya usan rasgos propios.
+
 ## 2026-12-15 — v1.17: cuentos sin código
 Prueba de punta a punta con un cuento nuevo («La flauta del pastorcito»). Antes, cada cuento necesitaba ~1200 líneas de código propio (planos, escenarios, render, sonido): sin eso el comando se detenía con "Falta src/videos/…". Ahora:
 - **Motor genérico** (`src/videos/generico`, composición `Generico`): el cuento se describe en `stories/<nombre>/escenas.json` (reparto + un plano por línea: lugar, hora, encuadre, cámara, niebla, personajes con pose, mirada, gesto, acción y objeto, y efectos). La cámara encuadra sola a los personajes y la estatura sale de la edad. Catálogo en `references/ESCENAS.md`.
